@@ -1,0 +1,11 @@
+{% load static %}
+{% comment %}
+  ClaimBridge logo from the Figma file: the shield mark (teal and navy halves
+  with a white check) followed by the word mark "Claim" + "Bridge".
+  Pass light=True on dark backgrounds (footer, dark sections) and small=True
+  for compact headers (mobile pages).
+{% endcomment %}
+<a href="{% url 'core:landing' %}" class="logo{% if light %} logo--light{% endif %}{% if small %} logo--sm{% endif %}" aria-label="ClaimBridge home">
+  <img class="logo__mark" src="{% if light %}{% static 'img/logo-mark-dark.svg' %}{% else %}{% static 'img/logo-mark.svg' %}{% endif %}" alt="" width="36" height="36">
+  <span class="logo__word">Claim<b>Bridge</b></span>
+</a>

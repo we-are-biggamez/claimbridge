@@ -1,0 +1,63 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Profile settings{% endblock %}
+{% block page_title %}Profile settings{% endblock %}
+{% block page_subtitle %}Your business profile{% if is_manufacturer %} and the support details printed on warranty cards{% endif %}.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'accounts:password_change' %}">{% icon "lock" 18 %} Change password</a>{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  <div class="grid grid--main-side">
+    <div class="stack">
+      <section class="card">
+        <div class="card__head"><div><div class="card__title">Business profile</div><div class="card__sub">Shown to {% if is_manufacturer %}retailers in the manufacturer directory{% else %}manufacturers when you request a connection{% endif %}.</div></div></div>
+        <div class="card__body form">
+          {% include "components/form_errors.html" with form=form %}
+          <div class="form-grid">
+            {% include "components/field.html" with field=form.name span=2 %}
+            {% include "components/field.html" with field=form.contact_email %}
+            {% include "components/field.html" with field=form.phone %}
+            {% include "components/field.html" with field=form.city %}
+            {% include "components/field.html" with field=form.website %}
+            {% include "components/field.html" with field=form.address span=2 %}
+            {% include "components/field.html" with field=form.description span=2 %}
+          </div>
+        </div>
+      </section>
+      {% if is_manufacturer %}
+      <section class="card">
+        <div class="card__head"><div><div class="card__title">{% icon "phone" 18 %} Customer support</div><div class="card__sub">Printed on every warranty card and shown on the public product page.</div></div></div>
+        <div class="card__body"><div class="form-grid">
+          {% include "components/field.html" with field=form.support_phone %}
+          {% include "components/field.html" with field=form.support_email %}
+        </div></div>
+      </section>
+      {% endif %}
+      <section class="card">
+        <div class="card__head"><div class="card__title">{% icon "user" 18 %} Owner account</div></div>
+        <div class="card__body"><div class="form-grid">
+          {% include "components/field.html" with field=account_form.full_name %}
+          <div class="field"><span class="field__label">Sign-in email</span><input type="email" value="{{ request.user.email }}" disabled></div>
+        </div></div>
+      </section>
+    </div>
+    <aside class="stack">
+      <section class="card">
+        <div class="card__head"><div class="card__title">Logo</div></div>
+        <div class="card__body stack stack--sm" style="align-items:center;text-align:center">
+          <span class="avatar avatar--lg avatar--navy" style="width:96px;height:96px;font-size:28px;border-radius:20px">
+            {% if current_org.logo %}<img id="logo-preview" src="{{ current_org.logo.url }}" alt="">{% else %}<img id="logo-preview" hidden alt="">{{ current_org.initials }}{% endif %}</span>
+          <div class="field w-full left">{{ form.logo }}{% for e in form.logo.errors %}<span class="field__error">{{ e }}</span>{% endfor %}
+            <span class="field__help">JPG, PNG or WEBP, up to 5 MB. Square images look best.</span></div>
+        </div>
+      </section>
+      <section class="card"><div class="card__body">
+        <div class="kv"><span class="kv__k">Account type</span><span class="kv__v">{{ current_org.get_role_display }}</span></div>
+        <div class="kv"><span class="kv__k">Member since</span><span class="kv__v">{{ current_org.created_at|date:"j M Y" }}</span></div>
+        <div class="kv"><span class="kv__k">Status</span><span class="kv__v">{% status_badge "active" %}</span></div>
+      </div></section>
+      <button class="btn btn--primary btn--lg btn--block" type="submit">{% icon "check" 18 %} Save changes</button>
+    </aside>
+  </div>
+</form>
+{% endblock %}

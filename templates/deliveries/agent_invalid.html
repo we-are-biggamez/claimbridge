@@ -1,0 +1,10 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block title %}Link unavailable{% endblock %}
+{% block portal_content %}
+<section class="card status-hero">
+  <div class="status-hero__icon status-hero__icon--{% if reason == 'expired' %}warn{% else %}error{% endif %}">{% if reason == 'expired' %}{% icon "clock" 34 %}{% else %}{% icon "x-circle" 34 %}{% endif %}</div>
+  <h1>{% if reason == 'expired' %}This link has expired{% elif reason == 'revoked' %}This link was replaced or cancelled{% elif reason == 'busy' %}Too many requests{% else %}Link not found{% endif %}</h1>
+  <p class="secondary mt-2">{% if reason == 'busy' %}Please wait a few minutes and try again.{% else %}Delivery links work for 24 hours and stop working when the store resends, reassigns or cancels the job. Ask the store to send you a new link.{% endif %}</p>
+</section>
+{% endblock %}

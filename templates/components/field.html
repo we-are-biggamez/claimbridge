@@ -1,0 +1,16 @@
+{% comment %}
+  Renders one Django form field with label, help text and errors.
+  Usage: {% include "components/field.html" with field=form.email %}
+  Optional: span=2 (full width in .form-grid), icon="mail"
+{% endcomment %}
+{% load ui %}
+<div class="field{% if field.errors %} field--error{% endif %}{% if span == 2 %} span-2{% endif %}">
+  {% if field.field.widget.input_type == "checkbox" %}
+    <label class="checkbox">{{ field }} <span>{{ field.label }}{% if field.help_text %}<br><span class="xs muted">{{ field.help_text }}</span>{% endif %}</span></label>
+  {% else %}
+    <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %}<span class="optional">Optional</span>{% endif %}</label>
+    {% if icon %}<div class="input-icon">{% icon icon 18 %}{{ field }}</div>{% else %}{{ field }}{% endif %}
+    {% if field.help_text %}<span class="field__help">{{ field.help_text }}</span>{% endif %}
+  {% endif %}
+  {% for error in field.errors %}<span class="field__error">{% icon "alert" 14 %} {{ error }}</span>{% endfor %}
+</div>

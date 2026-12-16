@@ -1,0 +1,33 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Categories{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'catalog:product_list' %}">Products</a> {% icon "chevron-right" 14 %} Categories</div>{% endblock %}
+{% block page_title %}Product categories{% endblock %}
+{% block page_subtitle %}Group your catalog so products are easier to find.{% endblock %}
+{% block content %}
+<div class="grid grid--main-side">
+  <section class="card">
+    {% if categories %}
+    <div class="table-wrap"><table class="table"><thead><tr><th>Category</th><th class="num">Products</th><th class="right">Actions</th></tr></thead><tbody>
+      {% for c in categories %}<tr>
+        <td><div class="row">{% icon "layers" 18 "text-teal" %}<span class="cell-main">{{ c.name }}</span></div></td>
+        <td class="num"><a href="{% url 'catalog:product_list' %}?category={{ c.pk }}">{{ c.product_count }}</a></td>
+        <td class="right nowrap">
+          <button class="btn btn--ghost btn--sm" data-modal-open="cat-{{ c.pk }}">{% icon "edit" 16 %} Rename</button>
+          <form class="inline-form" method="post" action="{% url 'catalog:category_delete' c.pk %}" data-confirm="Delete “{{ c.name }}”?" data-confirm-text="Only empty categories can be deleted." data-confirm-variant="danger" data-confirm-label="Delete">{% csrf_token %}
+            <button class="btn btn--ghost btn--sm text-red" {% if c.product_count %}disabled title="Category has products"{% endif %}>{% icon "trash" 16 %}</button></form>
+          <dialog class="modal" id="cat-{{ c.pk }}"><form method="post" action="{% url 'catalog:category_edit' c.pk %}" class="left">{% csrf_token %}
+            <div class="modal__head"><div class="modal__icon">{% icon "edit" 22 %}</div><div><div class="modal__title">Rename category</div></div></div>
+            <div class="modal__body"><div class="field"><label class="field__label" for="cat-name-{{ c.pk }}">Name</label><input id="cat-name-{{ c.pk }}" name="name" value="{{ c.name }}" maxlength="80" required></div></div>
+            <div class="modal__foot"><button type="button" class="btn btn--secondary" data-modal-close>Cancel</button><button class="btn btn--primary">Save</button></div></form></dialog>
+        </td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}{% include "components/empty.html" with title="No categories yet" text="Create categories such as Fans, Air Conditioners or Kitchen Appliances." %}{% endif %}
+  </section>
+  <section class="card summary"><div class="card__head"><div class="card__title">{% icon "plus" 18 %} New category</div></div>
+    <form method="post" class="card__body form" novalidate>{% csrf_token %}
+      {% include "components/field.html" with field=form.name %}
+      <button class="btn btn--primary btn--block">Create category</button>
+    </form></section>
+</div>
+{% endblock %}

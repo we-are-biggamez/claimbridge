@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ claim.reference }}{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'warranties:claim_list' %}">Claims</a> {% icon "chevron-right" 14 %} {{ claim.reference }}</div>{% endblock %}
+{% block page_title %}{{ claim.reference }} {% status_badge claim.status %}{% endblock %}
+{% block page_subtitle %}{{ claim.warranty.product_name }} · unit {{ sale.unit_id|unit_id }} · submitted {{ claim.created_at|date:"j M Y, H:i" }}{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'sales:detail' sale.pk %}">View sale & warranty</a>{% endblock %}
+{% block content %}
+<div class="grid grid--main-side">
+  <div class="stack">
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "message" 18 %} Customer's description</div></div>
+      <div class="card__body"><p style="white-space:pre-line">{{ claim.issue_description }}</p>
+        {% if claim.attachment %}<a class="btn btn--secondary btn--sm mt-4" href="{% url 'warranties:claim_attachment' claim.pk %}" target="_blank" rel="noopener">{% icon "file" 16 %} View attachment</a>{% endif %}</div></section>
+    {% if form %}
+    <section class="card"><div class="card__head"><div><div class="card__title">{% icon "edit" 18 %} Update status</div><div class="card__sub">The customer and the retailer see the new status and your note.</div></div></div>
+      <form method="post" action="{% url 'warranties:claim_update' claim.pk %}" class="card__body form" novalidate>{% csrf_token %}
+        <div class="options">{% for value, label in form.fields.status.choices %}<label class="option"><input type="radio" name="status" value="{{ value }}" {% if forloop.first %}checked{% endif %}>
+          <span class="option__icon">{% if value == 'resolved' %}{% icon "check" %}{% elif value == 'rejected' %}{% icon "x" %}{% else %}{% icon "eye" %}{% endif %}</span><span class="option__title">{{ label }}</span></label>{% endfor %}</div>
+        {% include "components/field.html" with field=form.note %}
+        <p class="xs muted">A reason is required for rejection.</p>
+        <div class="form-actions"><button class="btn btn--primary">Save status</button></div>
+      </form></section>
+    {% elif claim.resolution_note %}
+      <div class="alert {% if claim.status == 'rejected' %}alert--error{% else %}alert--success{% endif %}">{% icon "info" %}<div><div class="alert__title">{{ claim.get_status_display }}</div>{{ claim.resolution_note }}</div></div>
+    {% endif %}
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "history" 18 %} History</div></div>
+      <div class="card__body"><ul class="timeline">{% for e in events %}<li><span class="timeline__dot"></span>
+        <div class="row row--between"><span class="timeline__title">{{ e.get_status_display }}</span><span class="xs muted">{{ e.created_at|date:"j M Y, H:i" }}</span></div>
+        <div class="timeline__meta">{% if e.actor %}{{ e.actor.full_name|default:e.actor.email }}{% else %}Customer{% endif %}</div>
+        {% if e.note %}<div class="timeline__note">{{ e.note }}</div>{% endif %}</li>{% endfor %}</ul></div></section>
+  </div>
+  <aside class="stack">
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "shield" 18 %} Warranty</div>{% status_badge claim.warranty.status %}</div>
+      <div class="card__body">
+        <div class="kv"><span class="kv__k">Product</span><span class="kv__v">{{ claim.warranty.product_name }}</span></div>
+        <div class="kv"><span class="kv__k">SKU</span><span class="kv__v"><span class="sku">{{ claim.warranty.sku }}</span></span></div>
+        <div class="kv"><span class="kv__k">Coverage</span><span class="kv__v">{{ claim.warranty.start_date|date:"j M Y" }} – {{ claim.warranty.end_date|date:"j M Y" }}</span></div>
+        <div class="kv"><span class="kv__k">Customer</span><span class="kv__v">{{ sale.customer.full_name }}</span></div>
+        <div class="kv"><span class="kv__k">Retailer</span><span class="kv__v">{{ sale.retailer.name }}</span></div>
+        <div class="kv"><span class="kv__k">Manufacturer</span><span class="kv__v">{{ sale.product.manufacturer.name }}</span></div>
+      </div></section>
+    <section class="card"><div class="card__head"><div class="card__title">Coverage terms</div></div><div class="card__body small secondary" style="white-space:pre-line">{{ claim.warranty.coverage_terms }}</div></section>
+  </aside>
+</div>
+{% endblock %}

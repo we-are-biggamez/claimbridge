@@ -1,0 +1,21 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block title %}Enter your code{% endblock %}
+{% block portal_content %}
+<a href="{% url 'portal:verify' sale.unit_id %}" class="small">{% icon "arrow-left" 16 %} Back</a>
+<div class="stepper" style="margin:0"><span class="step is-done"><span class="step__num">✓</span>CNIC</span><span class="step__line"></span><span class="step is-current"><span class="step__num">2</span>Code</span><span class="step__line"></span><span class="step"><span class="step__num">3</span>Warranty</span></div>
+<section class="card"><div class="card__body stack stack--sm">
+  <div class="center"><div class="status-hero__icon" style="width:60px;height:60px;border-width:5px">{% icon "smartphone" 26 %}</div>
+    <h2>Enter the 6-digit code</h2>
+    <p class="small muted mt-1">{% if challenge %}Sent to <strong>{{ challenge.sent_to }}</strong>. It expires in 5 minutes.{% else %}Your previous code expired or was replaced. Request a new one below.{% endif %}</p></div>
+  {% if error %}<div class="alert alert--error">{% icon "alert" %}<div>{{ error }}</div></div>{% endif %}
+  {% if challenge %}
+  <form method="post" class="form" novalidate>{% csrf_token %}<input type="hidden" name="action" value="verify"><input type="hidden" name="code" id="portal-code">
+    <div class="otp" data-otp="portal-code" data-autosubmit>{% for i in "123456" %}<input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit {{ i }}">{% endfor %}</div>
+    <button class="btn btn--primary btn--lg btn--block">Verify</button></form>
+  {% endif %}
+  <div class="divider">didn't get it?</div>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="resend"><button class="btn btn--secondary btn--block" {% if cooldown %}data-countdown="{{ cooldown }}"{% endif %}>{% icon "refresh" 16 %} Resend by SMS</button></form>
+  {% if has_email %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="email"><button class="btn btn--ghost btn--block" {% if cooldown %}data-countdown="{{ cooldown }}"{% endif %}>{% icon "mail" 16 %} Send to my email instead</button></form>{% endif %}
+</div></section>
+{% endblock %}

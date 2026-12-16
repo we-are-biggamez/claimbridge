@@ -1,0 +1,41 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block title %}My warranty{% endblock %}
+{% block portal_head_right %}<form method="post" action="{% url 'portal:close' sale.unit_id %}">{% csrf_token %}<button class="btn btn--secondary btn--sm">{% icon "log-out" 14 %} Close</button></form>{% endblock %}
+{% block portal_content %}
+<section class="portal__hero">
+  <div class="row row--between"><span class="xs" style="color:var(--teal-200);font-weight:700;letter-spacing:.1em">HELLO {{ sale.customer.full_name|upper }}</span>{% status_badge w.status %}</div>
+  <h1 class="mt-2">{{ w.product_name }}</h1>
+  <div class="unit-id mt-1" style="color:var(--teal-100)">{{ sale.unit_id|unit_id }}</div>
+  {% if w.status == 'active' %}
+    <div class="progress mt-4" style="background:rgba(255,255,255,.15)"><div class="progress__bar" style="width:{{ w.progress_percent }}%;background:var(--teal-300)"></div></div>
+    <div class="row row--between xs mt-2" style="color:var(--teal-100)"><span>{{ w.start_date|date:"j M Y" }}</span><span>{{ w.days_remaining }} days left</span><span>{{ w.end_date|date:"j M Y" }}</span></div>
+  {% endif %}
+</section>
+{% if w.status == 'pending' %}<div class="alert alert--warning">{% icon "clock" %}<div><div class="alert__title">Waiting for delivery</div>Your warranty starts when you confirm the delivery by sharing your code with the delivery person. Until then your card is provisional.</div></div>
+{% elif w.status == 'expired' %}<div class="alert alert--error">{% icon "info" %}<div><div class="alert__title">Warranty expired</div>Coverage ended on {{ w.end_date|date:"j M Y" }}. Your card remains available for your records.</div></div>{% endif %}
+
+<section class="card"><div class="card__head"><div class="card__title">{% icon "file" 18 %} Warranty card</div></div>
+  <div class="card__body"><div class="row"><a class="btn btn--primary flex-1" href="{% url 'portal:card' sale.unit_id 'pdf' %}">{% icon "download" 16 %} PDF</a><a class="btn btn--secondary flex-1" href="{% url 'portal:card' sale.unit_id 'png' %}">{% icon "download" 16 %} Image</a></div></div></section>
+
+<section class="card"><div class="card__body">
+  <div class="kv"><span class="kv__k">Model</span><span class="kv__v">{{ w.model_name }}</span></div>
+  <div class="kv"><span class="kv__k">Purchased</span><span class="kv__v">{{ sale.created_at|date:"j M Y" }} at {{ sale.retailer.name }}</span></div>
+  <div class="kv"><span class="kv__k">Coverage</span><span class="kv__v">{% if w.start_date %}{{ w.start_date|date:"j M Y" }} – {{ w.end_date|date:"j M Y" }}{% else %}{{ w.duration_months }} months from delivery{% endif %}</span></div>
+  {% if sale.is_delivery %}<div class="kv"><span class="kv__k">Delivery</span><span class="kv__v">{% if delivery %}{% status_badge delivery.status %}{% if delivery.delivered_at %}<div class="xs muted">{{ delivery.delivered_at|date:"j M Y, H:i" }}</div>{% endif %}{% else %}—{% endif %}</span></div>{% endif %}
+  <details class="mt-3"><summary class="small strong" style="cursor:pointer">What's covered</summary><p class="small secondary mt-2" style="white-space:pre-line">{{ w.coverage_terms }}</p></details>
+</div></section>
+
+<section class="card"><div class="card__head"><div class="card__title">{% icon "clipboard" 18 %} Claims</div>{% if w.is_active %}<a class="btn btn--primary btn--sm" href="{% url 'portal:claim' sale.unit_id %}">{% icon "plus" 16 %} New claim</a>{% endif %}</div>
+  <div class="card__body">
+  {% if claims %}<div class="stack stack--sm">{% for c in claims %}
+    <div class="card" style="box-shadow:none"><div class="card__body" style="padding:14px">
+      <div class="row row--between"><span class="strong">{{ c.reference }}</span>{% status_badge c.status %}</div>
+      <p class="small secondary mt-2">{{ c.issue_description|truncatechars:140 }}</p>
+      <ul class="timeline mt-3">{% for e in c.events.all %}<li style="padding-bottom:12px"><span class="timeline__dot"></span><div class="timeline__title small">{{ e.get_status_display }}</div><div class="timeline__meta">{{ e.created_at|date:"j M Y, H:i" }}</div>{% if e.note and e.actor %}<div class="timeline__note">{{ e.note }}</div>{% endif %}</li>{% endfor %}</ul>
+    </div></div>{% endfor %}</div>
+  {% elif w.is_active %}<p class="small muted">No claims yet. If your product has a fault covered by the warranty, submit a claim and {{ sale.product.manufacturer.name }} will review it.</p>
+  {% else %}<p class="small muted">Claims can be submitted while the warranty is active.</p>{% endif %}
+  </div></section>
+<p class="xs muted center">{% icon "lock" 12 %} Private access ends automatically after 30 minutes.</p>
+{% endblock %}

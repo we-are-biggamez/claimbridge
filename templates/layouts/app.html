@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% comment %}
+  Layout for logged-in manufacturers and retailers: dark sidebar on the left,
+  sticky top bar, and a content area. Pages fill these blocks:
+    page_title, page_crumb, page_subtitle, page_actions, content
+{% endcomment %}
+{% load ui %}
+{% block body %}
+<div class="app">
+  {% include "components/sidebar.html" %}
+  <div class="scrim"></div>
+  <div class="main">
+    {% include "components/topbar.html" %}
+    <main class="content fade-in" id="main">
+      <header class="page-header">
+        <div>
+          {% block page_crumb %}{% endblock %}
+          <h1>{% block page_title %}{% endblock %}</h1>
+          {% block page_subtitle_wrap %}<p class="page-header__sub">{% block page_subtitle %}{% endblock %}</p>{% endblock %}
+        </div>
+        <div class="page-header__actions">{% block page_actions %}{% endblock %}</div>
+      </header>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

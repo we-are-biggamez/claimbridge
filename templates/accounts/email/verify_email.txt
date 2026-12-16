@@ -1,0 +1,9 @@
+Hello {{ user.full_name|default:user.email }},
+
+Welcome to ClaimBridge! Please confirm your email address by opening this link:
+
+{{ link }}
+
+The link works once. If you did not create this account you can ignore this email.
+
+— ClaimBridge

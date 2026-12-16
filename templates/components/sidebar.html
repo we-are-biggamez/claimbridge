@@ -1,0 +1,59 @@
+{% load ui %}
+{% comment %}
+  App sidebar (Figma: "App shell / Sidebar"): white 264px column with the logo,
+  the organisation card, the WORKSPACE menu for the user's role, and at the
+  bottom Profile settings plus the signed-in user with a log-out button.
+  nav_active marks the current page; counts come from core/context_processors.py.
+{% endcomment %}
+<aside class="sidebar" aria-label="Main navigation">
+  <div class="sidebar__brand">{% include "components/logo.html" %}</div>
+  <a class="sidebar__org" href="{% url 'accounts:profile' %}" title="Business profile">
+    <span class="avatar avatar--sq avatar--navy">{% if current_org.logo %}<img src="{{ current_org.logo.url }}" alt="">{% else %}{{ current_org.initials }}{% endif %}</span>
+    <div class="flex-1">
+      <div class="sidebar__org-name">{{ current_org.name }}</div>
+      <div class="sidebar__org-role">{{ current_org.get_role_display }}{% if is_retailer and current_org.city %} · {{ current_org.city }}{% endif %}</div>
+    </div>
+    {% icon "chevron-down" 16 "muted" %}
+  </a>
+  <nav class="sidebar__nav">
+    <div class="nav-label">Workspace</div>
+    {% if is_manufacturer %}
+      <a class="nav-item {% nav_active 'dashboard:' %}" href="{% url 'dashboard:home' %}">{% icon "dashboard" 20 %} Overview</a>
+      <a class="nav-item {% nav_active 'catalog:product' 'catalog:categor' %}" href="{% url 'catalog:product_list' %}">{% icon "package" 20 %} Products</a>
+      <a class="nav-item {% nav_tab 'accounts:partner_list' 'pending' default=True %}" href="{% url 'accounts:partner_list' %}?tab=pending">{% icon "inbox" 20 %} Retailer requests
+        {% if nav_counts.pending_requests %}<span class="nav-item__count">{{ nav_counts.pending_requests }}</span>{% endif %}</a>
+      <a class="nav-item {% nav_tab 'accounts:partner_list' 'approved' 'history' %} {% nav_active 'accounts:partner_detail' %}" href="{% url 'accounts:partner_list' %}?tab=approved">{% icon "users" 20 %} Retail partners</a>
+      <a class="nav-item {% nav_active 'catalog:inventory' 'catalog:allocate' 'catalog:adjust' %}" href="{% url 'catalog:inventory' %}">{% icon "layers" 20 %} Stock allocation</a>
+      <a class="nav-item {% nav_active 'catalog:movements' %}" href="{% url 'catalog:movements' %}">{% icon "arrows" 20 %} Stock movements</a>
+      <a class="nav-item {% nav_active 'sales:' %}" href="{% url 'sales:list' %}">{% icon "receipt" 20 %} Sales</a>
+      <a class="nav-item {% nav_active 'deliveries:' %}" href="{% url 'deliveries:list' %}">{% icon "truck" 20 %} Deliveries</a>
+      <a class="nav-item {% nav_active 'warranties:' %}" href="{% url 'warranties:claim_list' %}">{% icon "wrench" 20 %} Warranty claims
+        {% if nav_counts.open_claims %}<span class="nav-item__count">{{ nav_counts.open_claims }}</span>{% endif %}</a>
+    {% elif is_retailer %}
+      <a class="nav-item {% nav_active 'dashboard:' %}" href="{% url 'dashboard:home' %}">{% icon "dashboard" 20 %} Overview</a>
+      <a class="nav-item {% nav_active 'sales:pos' 'sales:success' %}" href="{% url 'sales:pos' %}">{% icon "scan" 20 %} Point of sale</a>
+      <a class="nav-item {% nav_active 'accounts:discover' 'accounts:connection' 'accounts:partner' %}" href="{% url 'accounts:discover' %}">{% icon "factory" 20 %} Manufacturers</a>
+      <a class="nav-item {% nav_active 'catalog:' %}" href="{% url 'catalog:stock' %}">{% icon "package" 20 %} Inventory</a>
+      <a class="nav-item {% nav_active 'sales:list' 'sales:detail' 'sales:receipt' 'sales:customer' %}" href="{% url 'sales:list' %}">{% icon "receipt" 20 %} Sales</a>
+      <a class="nav-item {% nav_active 'warranties:' %}" href="{% url 'warranties:search' %}">{% icon "shield-check" 20 %} Warranties
+        {% if nav_counts.open_claims %}<span class="nav-item__count">{{ nav_counts.open_claims }}</span>{% endif %}</a>
+      <a class="nav-item {% nav_active 'deliveries:list' 'deliveries:detail' 'deliveries:new' %}" href="{% url 'deliveries:list' %}">{% icon "truck" 20 %} Deliveries
+        {% if nav_counts.pending_deliveries %}<span class="nav-item__count">{{ nav_counts.pending_deliveries }}</span>{% endif %}</a>
+      <a class="nav-item {% nav_active 'deliveries:contact' %}" href="{% url 'deliveries:contact_list' %}">{% icon "user-check" 20 %} Delivery contacts</a>
+      <a class="nav-item {% nav_active 'integrations:' %}" href="{% url 'integrations:settings' %}">{% icon "link" 20 %} Integrations</a>
+    {% endif %}
+  </nav>
+  <div class="sidebar__foot">
+    <a class="nav-item {% nav_active 'accounts:profile' 'accounts:password' %}" href="{% url 'accounts:profile' %}">{% icon "settings" 20 %} Profile settings</a>
+    <div class="sidebar__user">
+      <span class="avatar avatar--sq">{{ request.user.initials }}</span>
+      <div class="flex-1">
+        <div class="sidebar__user-name">{{ request.user.full_name|default:request.user.email }}</div>
+        <div class="sidebar__user-role">Owner</div>
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+        <button class="sidebar__logout" aria-label="Log out" title="Log out">{% icon "log-out" 20 %}</button>
+      </form>
+    </div>
+  </div>
+</aside>

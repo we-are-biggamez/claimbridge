@@ -1,0 +1,11 @@
+{% load ui %}{% comment %}Product ID search box shared by the lookup and product pages.{% endcomment %}
+<form method="get" action="{% url 'portal:lookup' %}" class="card card__body lookup-form" novalidate>
+  <label class="field__label" for="id_unit_id">Product ID</label>
+  <div class="row row--wrap" style="align-items:flex-start">
+    <div class="field flex-1{% if form.unit_id.errors %} field--error{% endif %}">
+      <div class="input-icon">{% icon "qr-code" 18 %}<input class="input" type="text" name="unit_id" id="id_unit_id" value="{{ unit_value }}" placeholder="e.g. 482 017 395 621" inputmode="numeric" autocomplete="off" required></div>
+      {% for e in form.unit_id.errors %}<span class="field__error">{% icon "alert" 14 %} {{ e }}</span>{% endfor %}
+    </div>
+    <button class="btn btn--primary" style="--h:44px" type="submit">Check product</button>
+  </div>
+</form>

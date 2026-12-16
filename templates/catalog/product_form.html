@@ -1,0 +1,79 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% comment %}
+  Add / edit product model (Figma frame "Manufacturer / Add product"):
+  product information, image upload, warranty terms with a character counter,
+  and a live PREVIEW of the product card (filled in by data-mirror in app.js).
+{% endcomment %}
+{% block title %}{% if is_new %}Add product{% else %}Edit {{ product.name }}{% endif %}{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'catalog:product_list' %}">Products</a> / {% if is_new %}New product{% else %}{{ product.sku }}{% endif %}</div>{% endblock %}
+{% block page_title %}{% if is_new %}Add product model{% else %}Edit product model{% endif %}{% endblock %}
+{% block page_subtitle %}Retailers select {{ current_org.name }} at the point of sale, then enter or scan this SKU.{% endblock %}
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% if product %}{{ product.get_absolute_url }}{% else %}{% url 'catalog:product_list' %}{% endif %}">Cancel</a>
+  <button class="btn btn--primary" type="submit" form="product-form">{% if is_new %}Save product{% else %}Save changes{% endif %}</button>
+{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" novalidate id="product-form">{% csrf_token %}
+<div class="grid grid--main-side">
+  <div class="stack">
+    {% include "components/form_errors.html" %}
+    <section class="card"><div class="card__body">
+      <div class="card__title mb-4">Product information</div>
+      <div class="form-grid">
+        {% include "components/field.html" with field=form.name %}
+        {% include "components/field.html" with field=form.category %}
+        {% include "components/field.html" with field=form.model_name %}
+        {% include "components/field.html" with field=form.sku %}
+        {% include "components/field.html" with field=form.barcode %}
+        <div class="field"><span class="field__label">Categories</span><span class="field__help">No suitable category? <a href="{% url 'catalog:category_list' %}">Manage categories</a>.</span></div>
+        {% include "components/field.html" with field=form.description span=2 %}
+        <div class="field span-2{% if form.image.errors %} field--error{% endif %}">
+          <span class="field__label">Product image<span class="optional">Optional</span></span>
+          <div class="upload">
+            <img id="product-preview" class="upload__thumb" {% if product.image %}src="{{ product.image.url }}"{% else %}hidden{% endif %} alt="">
+            {% if not product.image %}<span class="upload__thumb upload__thumb--empty" data-preview-placeholder="product-preview">{% icon "image" 28 %}</span>{% endif %}
+            <div class="flex-1">
+              <div class="strong small" id="product-file">{% if product.image %}{{ product.image_filename }}{% else %}No image chosen{% endif %}</div>
+              <div class="xs secondary">Studio photo on a light background works best. JPG, PNG or WEBP, up to 5 MB.</div>
+            </div>
+            <label class="btn btn--secondary btn--sm">{% if product.image %}Replace{% else %}Upload{% endif %}
+              <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-preview="product-preview" data-filename="#product-file" class="sr-only"></label>
+          </div>
+          {% for e in form.image.errors %}<span class="field__error">{% icon "alert" 14 %} {{ e }}</span>{% endfor %}
+        </div>
+        {% include "components/field.html" with field=form.is_active span=2 %}
+      </div>
+    </div></section>
+    <section class="card"><div class="card__body">
+      <div class="card__title">Warranty</div>
+      <div class="card__sub mb-4">These terms are copied into each warranty when a sale is recorded. Editing them later affects future sales only.</div>
+      <div class="form-grid">
+        {% include "components/field.html" with field=form.warranty_months %}
+        <div></div>
+        {% include "components/field.html" with field=form.coverage_terms span=2 %}
+      </div>
+      <div class="xs muted mt-2" id="coverage-count"></div>
+    </div></section>
+  </div>
+  <aside class="stack summary">
+    <div>
+      <div class="overline mb-2">Preview</div>
+      <div class="card product-card">
+        <div class="product-card__img">
+          <img data-preview-copy="product-preview" {% if product.image %}src="{{ product.image.url }}"{% else %}hidden{% endif %} alt="">
+          {% if not product.image %}<span data-preview-placeholder="product-preview">{% icon "image" 40 %}</span>{% endif %}
+        </div>
+        <div class="product-card__body">
+          <div class="overline" id="pv-category">{{ product.category|default:"Category" }}</div>
+          <div class="product-card__name" id="pv-name">{{ product.name|default:"Product name" }}</div>
+          <div class="small secondary" id="pv-sku">SKU {{ product.sku|default:"—" }}</div>
+          <div class="product-card__foot"><span id="pv-warranty">{{ product.warranty_months|default:12 }}-month warranty</span><span class="badge badge--green" id="pv-status"><span class="badge__dot"></span>Active</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="alert alert--info">{% icon "info" 20 %}<div><div class="alert__title">One SKU, many units</div>The SKU identifies the model. Each sold unit gets its own 12-digit product ID at the point of sale.</div></div>
+  </aside>
+</div>
+</form>
+{% endblock %}

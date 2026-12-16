@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Receipt {{ sale.reference }}{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb no-print"><a href="{% url 'sales:detail' sale.pk %}">{{ sale.reference }}</a> {% icon "chevron-right" 14 %} Receipt</div>{% endblock %}
+{% block page_title %}<span class="no-print">Print documents</span>{% endblock %}
+{% block page_subtitle_wrap %}<p class="page-header__sub no-print">{{ sale.product.name }} · product ID {{ sale.unit_id|unit_id }}</p>{% endblock %}
+{% block content %}
+{% comment %}Print toolbar: choose the document, then download PNG / PDF or print.{% endcomment %}
+<div class="print-toolbar no-print">
+  <nav class="segmented" aria-label="Document">
+    <a class="{% if doc == 'card' %}is-active{% endif %}" href="?doc=card">Warranty card</a>
+    <a class="{% if doc == 'sticker' %}is-active{% endif %}" href="?doc=sticker">QR sticker</a>
+    <a class="{% if doc == 'receipt' %}is-active{% endif %}" href="?doc=receipt">Sale receipt</a>
+  </nav>
+  <div class="row">
+    {% if doc != 'receipt' %}
+      <a class="btn btn--secondary" href="{% url 'sales:document' sale.pk doc 'png' %}">{% icon "download" 18 %} PNG</a>
+      <a class="btn btn--secondary" href="{% url 'sales:document' sale.pk doc 'pdf' %}">{% icon "download" 18 %} PDF</a>
+    {% endif %}
+    <button class="btn btn--primary" data-print>{% icon "printer" 18 %} Print</button>
+  </div>
+</div>
+{% if doc != 'receipt' %}
+<div class="print-preview"><img src="{% url 'sales:document' sale.pk doc 'png' %}?inline=1" alt="{% if doc == 'card' %}Warranty card{% else %}QR sticker{% endif %} for {{ sale.unit_id|unit_id }}" class="print-preview__img print-preview__img--{{ doc }}"></div>
+{% else %}
+<section class="card" style="max-width:640px;margin:0 auto">
+  <div class="card__body stack">
+    <div class="row row--between" style="align-items:flex-start">
+      <div><div style="font-family:var(--font-head);font-weight:800;font-size:22px">{{ sale.retailer.name }}</div>
+        <div class="small muted">{{ sale.retailer.address|default:sale.retailer.city }}<br>{{ sale.retailer.phone }} · {{ sale.retailer.contact_email }}</div></div>
+      <div class="right"><div class="strong">SALE RECEIPT</div><div class="small muted">{{ sale.reference }}<br>{{ sale.created_at|date:"j M Y, H:i" }}</div></div>
+    </div>
+    <hr style="margin:0">
+    <div class="grid grid--2" style="gap:16px">
+      <div><div class="xs muted strong">CUSTOMER</div><div class="strong">{{ sale.customer.full_name }}</div></div>
+      <div><div class="xs muted strong">PRODUCT ID</div><div class="unit-id" style="font-size:18px">{{ sale.unit_id|unit_id }}</div></div>
+    </div>
+    <table class="table" style="border:1px solid var(--border);border-radius:12px">
+      <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Amount</th></tr></thead>
+      <tbody><tr><td><div class="cell-main">{{ sale.product.name }}</div><div class="cell-sub">{{ sale.product.manufacturer.name }} · Model {{ sale.product.model_name }} · SKU {{ sale.product.sku }}</div></td><td class="num">1</td><td class="num strong">{{ sale.selling_price|pkr }}</td></tr></tbody>
+    </table>
+    <div>
+      <div class="kv"><span class="kv__k">Payment</span><span class="kv__v">{{ sale.get_payment_method_display }}{% if sale.payment_reference %} ({{ sale.payment_reference }}){% endif %}</span></div>
+      <div class="kv"><span class="kv__k">Handover</span><span class="kv__v">{{ sale.get_fulfilment_display }}</span></div>
+      <div class="kv"><span class="kv__k">Warranty</span><span class="kv__v">{{ sale.warranty.duration_months }} months · {% if sale.warranty.start_date %}until {{ sale.warranty.end_date|date:"j M Y" }}{% else %}starts on verified delivery{% endif %}</span></div>
+      <div class="kv"><span class="kv__k">Total</span><span class="kv__v" style="font-size:18px">{{ sale.selling_price|pkr }}</span></div>
+    </div>
+    <div class="alert alert--teal">{% icon "qr" %}<div>Scan the QR sticker on your product or visit <strong>{{ sale.public_url }}</strong> to view your warranty and submit claims.</div></div>
+    <p class="xs muted center">This receipt is a sale summary. ClaimBridge does not process payments or calculate tax.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

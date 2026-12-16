@@ -1,0 +1,166 @@
+{% extends "layouts/site.html" %}
+{% comment %}
+  Public home page, built section by section from the Figma frame "Web / Landing page":
+  hero, appliance categories, how it works (4 steps), for manufacturers,
+  for retailers, SKU vs product ID, and the product lookup band.
+{% endcomment %}
+{% load ui static %}
+{% block title %}Connected warranty for appliance manufacturers and retailers{% endblock %}
+{% block site_content %}
+<section class="hero">
+  <div class="container hero__inner">
+    <div class="fade-in">
+      <span class="eyebrow">{% icon "shield-check" 14 %} For appliance manufacturers and their retail partners</span>
+      <h1 class="display">Every appliance sold, verified from factory to front door.</h1>
+      <p class="hero__lead">ClaimBridge connects manufacturers and approved retailers. Allocate stock, register each sale with a unique product ID, confirm home delivery with the customer’s one-time code, and activate warranties automatically.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary btn--lg" href="{% url 'accounts:register_choice' %}">Register your business</a>
+        <a class="btn btn--secondary btn--lg" href="{% url 'portal:lookup' %}">{% icon "qr-code" 18 %} Check a product ID</a>
+      </div>
+      <div class="trust">
+        <span>{% icon "check" 16 %} No customer account needed</span>
+        <span>{% icon "check" 16 %} OTP-verified home delivery</span>
+        <span>{% icon "check" 16 %} Printable card and QR sticker</span>
+      </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <img class="hero-visual__photo" src="{% static 'img/photos/showroom.webp' %}" alt="" width="560" height="520">
+      <div class="float-card float-card--delivery">
+        <span class="float-card__icon">{% icon "check-circle" 20 %}</span>
+        <div><div class="strong small">Delivery verified</div><div class="xs muted">Customer OTP confirmed · 3:12 PM</div></div>
+      </div>
+      <div class="float-card float-card--id">
+        {% qr_svg demo_qr_url 80 %}
+        <div>
+          <div class="overline">Product ID</div>
+          <div class="id-display">482 017 395 621</div>
+          <div class="xs secondary">Nova Pedestal Fan · NOV-FAN-01</div>
+          <span class="badge badge--green mt-1"><span class="badge__dot"></span>Warranty active</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="categories">
+  <div class="container">
+    <div class="overline">Built for every appliance in your catalogue</div>
+    <div class="categories__grid">
+      {% for name, photo in categories %}
+        <figure class="category"><div class="category__img"><img src="{% static photo %}" alt="{{ name }}" loading="lazy"></div><figcaption>{{ name }}</figcaption></figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="container">
+    <div class="section__head">
+      <div class="section__kicker">How ClaimBridge works</div>
+      <h2 class="section__title">One record, from stock allocation to warranty claim</h2>
+      <p class="section__lead">Each step happens in the right portal and is visible to the right people — and nobody else.</p>
+    </div>
+    <div class="steps">
+      {% for step in steps %}
+        <article class="step-card">
+          <img src="{% static step.photo %}" alt="" loading="lazy">
+          <div class="step-card__body">
+            <div class="step-card__num">{{ step.num }}</div>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.text }}</p>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--muted" id="manufacturers">
+  <div class="container split">
+    <div class="split__media">
+      <img class="split__photo" src="{% static 'img/photos/factory-line.webp' %}" alt="Pedestal fans on a factory assembly line" loading="lazy">
+      <div class="float-card float-card--stock">
+        <div class="row row--between"><span class="strong small">City Electronics</span><span class="badge badge--green"><span class="badge__dot"></span>Approved</span></div>
+        <div class="xs secondary mt-2">Nova Pedestal Fan · NOV-FAN-01</div>
+        <div class="mini-stats">
+          <div><strong>20</strong><span>Allocated</span></div><div><strong>1</strong><span>Sold</span></div><div><strong>19</strong><span>Available</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="section__kicker">For manufacturers</div>
+      <h2 class="section__title section__title--left">See exactly where every unit is.</h2>
+      <ul class="features">
+        <li><span class="features__icon">{% icon "layers" 20 %}</span><div><h4>Stock per partner and SKU</h4><p>Allocated, sold and available quantities for every approved retailer.</p></div></li>
+        <li><span class="features__icon">{% icon "user-check" 20 %}</span><div><h4>Approve who sells your products</h4><p>Retailers request a connection. Only approved partners receive stock or register sales.</p></div></li>
+        <li><span class="features__icon">{% icon "shield-check" 20 %}</span><div><h4>Authorised warranty records</h4><p>Every sale snapshots your coverage terms and receives its own 12-digit product ID.</p></div></li>
+        <li><span class="features__icon">{% icon "wrench" 20 %}</span><div><h4>Resolve claims with context</h4><p>Review sale and delivery history without seeing customer CNIC, phone, email or address.</p></div></li>
+      </ul>
+      <a class="btn btn--primary" href="{% url 'accounts:register' 'manufacturer' %}">Register as a manufacturer</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="retailers">
+  <div class="container split split--reverse">
+    <div>
+      <div class="section__kicker">For retailers</div>
+      <h2 class="section__title section__title--left">Sell, print and deliver with proof.</h2>
+      <ul class="features">
+        <li><span class="features__icon">{% icon "scan" 20 %}</span><div><h4>A point of sale built for warranties</h4><p>Select the manufacturer, scan the model SKU, add customer details and confirm.</p></div></li>
+        <li><span class="features__icon">{% icon "printer" 20 %}</span><div><h4>Print the card and QR sticker instantly</h4><p>PDF and PNG outputs, and the same product ID on every reprint.</p></div></li>
+        <li><span class="features__icon">{% icon "truck" 20 %}</span><div><h4>Delivery without a delivery app</h4><p>Send a private SMS link. The customer’s one-time code confirms the handover.</p></div></li>
+        <li><span class="features__icon">{% icon "message" 20 %}</span><div><h4>Your own SMS and email accounts</h4><p>Connect Veevo Tech and SMTP with a guided setup and a test send.</p></div></li>
+      </ul>
+      <a class="btn btn--primary" href="{% url 'accounts:register' 'retailer' %}">Register as a retailer</a>
+    </div>
+    <div class="split__media">
+      <img class="split__photo" src="{% static 'img/photos/warranty-card-on-box.webp' %}" alt="A boxed pedestal fan on a shop counter" loading="lazy">
+      <div class="float-card float-card--sale">
+        <span class="float-card__icon">{% icon "check-circle" 20 %}</span>
+        <div class="flex-1"><div class="strong small">Sale recorded</div><div class="xs muted">Product ID 482 017 395 621 issued</div></div>
+        {% icon "printer" 20 "muted" %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--dark">
+  <div class="container ids">
+    <div>
+      <div class="section__kicker section__kicker--light">Two identifiers, two jobs</div>
+      <h2 class="section__title section__title--left">The SKU names the model. The product ID names the unit.</h2>
+      <div class="id-row"><div class="id-row__head"><span class="xs">Model SKU</span><strong>NOV-FAN-01</strong></div>
+        <p>Shared by every unit of a manufacturer’s model. Used for stock allocation and at the point of sale.</p></div>
+      <div class="id-row"><div class="id-row__head"><span class="xs">Sold-unit product ID</span><strong>482 017 395 621</strong></div>
+        <p>Random, globally unique, 12 digits. Generated only after the sale is saved, then printed on the warranty card and QR sticker.</p></div>
+      <p class="xs ids__note">QR codes open claimbridge.example/p/482017395621 — they never contain a CNIC or an OTP.</p>
+    </div>
+    <div class="qr-card">
+      {% qr_svg demo_qr_url 176 %}
+      <div class="id-display mt-4">482 017 395 621</div>
+      <div class="small secondary mt-2">Nova Pedestal Fan · NOV-FAN-01</div>
+      <div class="qr-card__hint">{% icon "scan" 14 %} Scan with your phone camera to check warranty</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="lookup-band">
+      <div>
+        <h2>Bought an appliance with a ClaimBridge sticker?</h2>
+        <p class="lookup-band__lead">Enter the 12-digit product ID or scan the QR with your phone camera. Private warranty details open only after your registered CNIC and a one-time code are verified.</p>
+        <form method="get" action="{% url 'portal:lookup' %}" class="lookup-band__form">
+          <label class="field__label" for="landing-id">Product ID</label>
+          <div class="row row--wrap">
+            <label class="input-icon flex-1">{% icon "qr-code" 18 %}<input class="input" id="landing-id" name="unit_id" placeholder="e.g. 482 017 395 621" inputmode="numeric" autocomplete="off" required></label>
+            <button class="btn btn--primary" style="--h:44px">Check product</button>
+          </div>
+        </form>
+      </div>
+      <img class="lookup-band__photo" src="{% static 'img/photos/qr-scan.webp' %}" alt="A phone scanning the QR sticker on a fan" loading="lazy">
+    </div>
+  </div>
+</section>
+{% endblock %}

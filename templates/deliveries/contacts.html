@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Delivery contacts{% endblock %}
+{% block page_title %}Delivery contacts{% endblock %}
+{% block page_subtitle %}People who deliver for your store. They need no account: each job reaches them as a private SMS link.{% endblock %}
+{% block content %}
+<div class="grid grid--main-side">
+  <section class="card">
+    {% if contacts %}
+    <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Mobile</th><th class="num">Delivered</th><th class="num">Open jobs</th><th>Status</th><th class="right"></th></tr></thead><tbody>
+      {% for c in contacts %}<tr>
+        <td><div class="cell-media"><span class="avatar">{{ c.name|slice:":1" }}</span><span class="cell-main">{{ c.name }}</span></div></td><td>{{ c.mobile }}</td>
+        <td class="num">{{ c.delivered }}</td><td class="num">{{ c.open_jobs }}</td>
+        <td>{% if c.is_active %}{% status_badge "active" %}{% else %}{% status_badge "cancelled" "Archived" %}{% endif %}</td>
+        <td class="right nowrap"><button class="btn btn--ghost btn--sm" data-modal-open="c-{{ c.pk }}">{% icon "edit" 16 %}</button>
+          <form method="post" action="{% url 'deliveries:contact_toggle' c.pk %}" class="inline-form">{% csrf_token %}<button class="btn btn--ghost btn--sm">{% if c.is_active %}Archive{% else %}Restore{% endif %}</button></form>
+          <dialog class="modal left" id="c-{{ c.pk }}"><form method="post" action="{% url 'deliveries:contact_edit' c.pk %}">{% csrf_token %}
+            <div class="modal__head"><div class="modal__icon">{% icon "user" 22 %}</div><div><div class="modal__title">Edit contact</div></div></div>
+            <div class="modal__body form"><div class="field"><label class="field__label">Name</label><input name="name" value="{{ c.name }}" required maxlength="100"></div>
+              <div class="field"><label class="field__label">Mobile</label><input name="mobile" value="{{ c.mobile }}" required></div></div>
+            <div class="modal__foot"><button type="button" class="btn btn--secondary" data-modal-close>Cancel</button><button class="btn btn--primary">Save</button></div></form></dialog>
+        </td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}{% include "components/empty.html" with title="No delivery contacts yet" text="Save the people who deliver for you to assign jobs in one click." %}{% endif %}
+  </section>
+  <section class="card summary"><div class="card__head"><div class="card__title">{% icon "plus" 18 %} Add contact</div></div>
+    <form method="post" class="card__body form" novalidate>{% csrf_token %}
+      {% include "components/field.html" with field=form.name icon="user" %}
+      {% include "components/field.html" with field=form.mobile icon="smartphone" %}
+      <button class="btn btn--primary btn--block">Save contact</button></form></section>
+</div>
+{% endblock %}

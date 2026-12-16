@@ -1,0 +1,20 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Developer outbox{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'integrations:settings' %}">Integrations</a> {% icon "chevron-right" 14 %} Developer outbox</div>{% endblock %}
+{% block page_title %}Developer outbox{% endblock %}
+{% block page_subtitle %}Simulated SMS and emails for local testing and demonstrations. This page does not exist in live mode.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'integrations:outbox' %}">{% icon "refresh" 18 %} Refresh</a>{% endblock %}
+{% block content %}
+<div class="alert alert--warning mb-6">{% icon "alert" %}<div>These messages contain one-time codes and private delivery links. In production they go only to the customer's or delivery person's phone.</div></div>
+<section class="card">
+{% if page_obj.object_list %}
+  <div class="card__body stack stack--sm">{% for m in page_obj %}
+    <div class="card" style="box-shadow:none"><div class="card__body" style="padding:14px 16px">
+      <div class="row row--between row--wrap"><div class="row">{% if m.channel == 'sms' %}{% icon "message" 18 "text-teal" %}{% else %}{% icon "mail" 18 "text-teal" %}{% endif %}<span class="strong">{{ m.get_purpose_display }}</span><span class="small muted">→ {{ m.recipient_full }}</span></div><span class="xs muted">{{ m.created_at|date:"j M, H:i:s" }}</span></div>
+      <div class="outbox-body">{{ m.body|urlize }}</div>
+    </div></div>{% endfor %}</div>
+  {% include "components/pagination.html" %}
+{% else %}{% include "components/empty.html" with title="Outbox is empty" text="Dispatch a delivery or verify a warranty to see simulated messages here." %}{% endif %}
+</section>
+{% endblock %}

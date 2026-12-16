@@ -1,0 +1,78 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% comment %}
+  Product details (Figma frame "Manufacturer / Product details"): photo card
+  with detail rows, three stat cards, coverage terms and stock by retailer.
+  The "more" menu holds Activate/Deactivate and the stock movement history.
+{% endcomment %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'catalog:product_list' %}">Products</a> / {{ product.sku }}</div>{% endblock %}
+{% block page_title %}{{ product.name }}{% endblock %}
+{% block page_subtitle %}Model {{ product.model_name }} · {{ product.category|default:"Uncategorised" }}{% endblock %}
+{% block page_actions %}
+  <div class="dropdown" data-dropdown>
+    <button class="btn btn--secondary btn--icon" data-dropdown-trigger aria-haspopup="menu" aria-expanded="false" aria-label="More actions">{% icon "more" 18 %}</button>
+    <div class="dropdown__menu" role="menu">
+      <a class="dropdown__item" href="{% url 'catalog:movements' %}?product={{ product.pk }}">{% icon "history" 18 %} Stock movements</a>
+      <a class="dropdown__item" href="{% url 'sales:list' %}?q={{ product.sku }}">{% icon "receipt" 18 %} Sales of this model</a>
+      <form method="post" action="{% url 'catalog:product_toggle' product.pk %}" data-confirm="{% if product.is_active %}Deactivate{% else %}Activate{% endif %} {{ product.name }}?" data-confirm-text="{% if product.is_active %}Retailers will not be able to sell it and you cannot allocate it. Existing warranties are not affected.{% else %}The product can be allocated and sold again.{% endif %}" {% if product.is_active %}data-confirm-variant="danger"{% endif %}>{% csrf_token %}
+        <button class="dropdown__item{% if product.is_active %} dropdown__item--danger{% endif %}">{% if product.is_active %}{% icon "ban" 18 %} Deactivate product{% else %}{% icon "check" 18 %} Activate product{% endif %}</button></form>
+    </div>
+  </div>
+  <a class="btn btn--secondary" href="{% url 'catalog:product_edit' product.pk %}">{% icon "edit" 18 %} Edit</a>
+  {% if product.is_active %}<a class="btn btn--primary" href="{% url 'catalog:allocate' %}?product={{ product.pk }}">{% icon "layers" 18 %} Allocate stock</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid grid--side-main grid--product">
+  <aside class="card product-info">
+    <div class="product-info__img">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}{% icon "image" 48 %}{% endif %}</div>
+    <div class="card__body">
+      <dl class="rows">
+        <div><dt>SKU</dt><dd>{{ product.sku }}</dd></div>
+        <div><dt>Warranty</dt><dd>{{ product.warranty_months }} months</dd></div>
+        <div><dt>Status</dt><dd>{% if product.is_active %}Active{% else %}Draft (inactive){% endif %}</dd></div>
+        {% if product.barcode %}<div><dt>Barcode</dt><dd>{{ product.barcode }}</dd></div>{% endif %}
+        <div><dt>Created</dt><dd>{{ product.created_at|date:"j M Y" }}</dd></div>
+      </dl>
+      {% if product.description %}<p class="small secondary mt-4">{{ product.description }}</p>{% endif %}
+    </div>
+  </aside>
+  <div class="stack">
+    <section class="stats stats--3" style="margin:0">
+      <div class="stat"><div class="stat__top"><span class="stat__label">Allocated to partners</span><span class="stat__icon">{% icon "layers" 18 %}</span></div><div class="stat__value">{{ totals.allocated|default:0 }}</div><span class="stat__meta">{{ stock|length }} retailer{{ stock|length|pluralize }}</span></div>
+      <div class="stat"><div class="stat__top"><span class="stat__label">Recorded sales</span><span class="stat__icon">{% icon "receipt" 18 %}</span></div><div class="stat__value">{{ totals.sold|default:0 }}</div><span class="stat__meta">{% for s in stock %}{% if s.sold %}{{ s.retailer.name }}{% if not forloop.last %}, {% endif %}{% endif %}{% empty %}No sales yet{% endfor %}</span></div>
+      <div class="stat"><div class="stat__top"><span class="stat__label">Available at partners</span><span class="stat__icon">{% icon "package" 18 %}</span></div><div class="stat__value">{{ totals.available|default:0 }}</div><span class="stat__meta">Updated on each sale</span></div>
+    </section>
+    <section class="card"><div class="card__body">
+      <div class="card__title">Coverage terms</div>
+      <div class="card__sub">Snapshot copied to each new warranty</div>
+      <p class="secondary mt-4" style="white-space:pre-line">{{ product.coverage_terms }}</p>
+    </div></section>
+    <section class="card">
+      <div class="card__head"><div><div class="card__title">Stock by retailer</div><div class="card__sub">Available never goes below zero. Adjustments require a reason.</div></div></div>
+      {% if stock %}<div class="table-wrap"><table class="table">
+        <thead><tr><th>Retailer</th><th class="num">Allocated</th><th class="num">Sold</th><th class="num">Available</th><th>Connection</th><th></th></tr></thead>
+        <tbody>{% for s in stock %}<tr>
+          <td><div class="cell-main">{{ s.retailer.name }}</div><div class="cell-sub">{{ s.retailer.city }}</div></td>
+          <td class="num">{{ s.allocated }}</td><td class="num">{{ s.sold }}</td><td class="num">{{ s.available }}</td>
+          <td>{% status_badge s.partnership_status %}</td>
+          <td class="right nowrap"><a class="btn btn--ghost btn--sm" href="{% url 'catalog:adjust' s.pk %}">Adjust</a>
+            <div class="dropdown" data-dropdown style="display:inline-block">
+              <button class="btn btn--ghost btn--sm btn--icon" data-dropdown-trigger aria-haspopup="menu" aria-expanded="false" aria-label="More for {{ s.retailer.name }}">{% icon "more" 18 %}</button>
+              <div class="dropdown__menu" role="menu">
+                {% if product.is_active %}<a class="dropdown__item" href="{% url 'catalog:allocate' %}?product={{ product.pk }}&retailer={{ s.retailer_id }}">{% icon "layers" 18 %} Allocate more</a>{% endif %}
+                <a class="dropdown__item" href="{% url 'catalog:movements' %}?product={{ product.pk }}">{% icon "history" 18 %} Movement history</a>
+                {% if s.partnership_pk %}<a class="dropdown__item" href="{% url 'accounts:partner_detail' s.partnership_pk %}">{% icon "store" 18 %} Partner details</a>{% endif %}
+              </div>
+            </div></td>
+        </tr>{% endfor %}</tbody></table></div>
+      {% else %}{% url 'catalog:allocate' as alloc_url %}{% include "components/empty.html" with title="Not allocated yet" text="Allocate units of this SKU to an approved retailer." action_url=alloc_url action_label="Allocate stock" %}{% endif %}
+    </section>
+    <section class="card"><div class="card__head"><div class="card__title">Recent sales</div><a class="btn btn--ghost btn--sm" href="{% url 'sales:list' %}?q={{ product.sku }}">View all</a></div>
+      {% if sales %}<div class="table-wrap"><table class="table"><thead><tr><th>Product ID</th><th>Retailer</th><th>Customer</th><th>Warranty</th><th>Sold on</th></tr></thead><tbody>
+        {% for s in sales %}<tr data-href="{% url 'sales:detail' s.pk %}"><td class="unit-id">{{ s.unit_id|unit_id }}</td><td>{{ s.retailer.name }}</td><td>{{ s.customer.full_name }}</td><td>{% status_badge s.warranty.status %}</td><td class="nowrap">{{ s.created_at|date:"j M Y" }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}{% include "components/empty.html" with title="No sales yet" text="Sales registered by your retail partners appear here." %}{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

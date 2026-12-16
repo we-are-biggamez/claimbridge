@@ -1,0 +1,89 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Sale {{ sale.unit_id|unit_id }}{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'sales:list' %}">Sales</a> {% icon "chevron-right" 14 %} {{ sale.reference }}</div>{% endblock %}
+{% block page_title %}<span class="unit-id">{{ sale.unit_id|unit_id }}</span>{% endblock %}
+{% block page_subtitle %}{{ sale.product.name }} · sold by {{ sale.retailer.name }} on {{ sale.created_at|date:"j M Y, H:i" }}{% endblock %}
+{% block page_actions %}
+  <div class="dropdown" data-dropdown>
+    <button class="btn btn--secondary" data-dropdown-trigger aria-haspopup="menu">{% icon "download" 18 %} Documents {% icon "chevron-down" 16 %}</button>
+    <div class="dropdown__menu" role="menu">
+      <a class="dropdown__item" href="{% url 'sales:document' sale.pk 'card' 'pdf' %}">{% icon "file" 18 %} Warranty card (PDF)</a>
+      <a class="dropdown__item" href="{% url 'sales:document' sale.pk 'card' 'png' %}">{% icon "file" 18 %} Warranty card (PNG)</a>
+      {% if is_retailer %}<a class="dropdown__item" href="{% url 'sales:document' sale.pk 'sticker' 'pdf' %}">{% icon "qr" 18 %} QR sticker (PDF)</a>
+      <a class="dropdown__item" href="{% url 'sales:document' sale.pk 'sticker' 'png' %}">{% icon "qr" 18 %} QR sticker (PNG)</a>{% endif %}
+      <a class="dropdown__item" href="{% url 'sales:document' sale.pk 'qr' 'png' %}">{% icon "qr" 18 %} QR code only (PNG)</a>
+    </div>
+  </div>
+  {% if is_retailer %}<a class="btn btn--secondary" href="{% url 'sales:receipt' sale.pk %}?doc=card">{% icon "printer" 18 %} Print</a>{% endif %}
+  <a class="btn btn--ghost" href="{% url 'portal:product' sale.unit_id %}" target="_blank" rel="noopener">{% icon "external" 18 %} Public page</a>
+{% endblock %}
+{% block content %}
+{% with w=sale.warranty %}
+<div class="grid grid--main-side">
+  <div class="stack">
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "shield" 18 %} Warranty</div>{% status_badge w.status %}</div>
+      <div class="card__body">
+        {% if w.status == 'pending' %}<div class="alert alert--warning mb-4">{% icon "clock" %}<div><div class="alert__title">Provisional</div>Coverage starts when the customer confirms home delivery with their OTP. The card shows “Provisional” until then.</div></div>{% endif %}
+        <div class="grid grid--2" style="gap:12px 24px">
+          <div><div class="kv"><span class="kv__k">Product</span><span class="kv__v">{{ w.product_name }}</span></div>
+            <div class="kv"><span class="kv__k">Model</span><span class="kv__v">{{ w.model_name }}</span></div>
+            <div class="kv"><span class="kv__k">SKU</span><span class="kv__v"><span class="sku">{{ w.sku }}</span></span></div></div>
+          <div><div class="kv"><span class="kv__k">Duration</span><span class="kv__v">{{ w.duration_months }} months</span></div>
+            <div class="kv"><span class="kv__k">Starts</span><span class="kv__v">{{ w.start_date|date:"j M Y"|default:"On delivery" }}</span></div>
+            <div class="kv"><span class="kv__k">Expires</span><span class="kv__v">{{ w.end_date|date:"j M Y"|default:"—" }}</span></div></div>
+        </div>
+        {% if w.start_date %}<div class="progress mt-4"><div class="progress__bar" style="width:{{ w.progress_percent }}%"></div></div><div class="xs muted mt-2">{% if w.status == 'active' %}{{ w.days_remaining }} days of coverage remaining{% else %}Coverage ended {{ w.end_date|date:"j M Y" }}{% endif %}</div>{% endif %}
+        <details class="mt-4"><summary class="small strong" style="cursor:pointer">Coverage terms (snapshot at sale)</summary><p class="small secondary mt-2" style="white-space:pre-line">{{ w.coverage_terms }}</p></details>
+      </div></section>
+
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "truck" 18 %} Handover & delivery</div>{% if sale.is_delivery and open_delivery %}<a class="btn btn--soft btn--sm" href="{% url 'deliveries:detail' open_delivery.pk %}">Manage</a>{% endif %}</div>
+      <div class="card__body">
+        {% if not sale.is_delivery %}<p class="secondary">{% icon "store" 18 %} Store pickup on {{ sale.created_at|date:"j M Y" }}. Warranty started immediately.</p>
+        {% else %}
+          {% if is_retailer %}<div class="kv"><span class="kv__k">Address</span><span class="kv__v">{{ sale.delivery_address }}</span></div>{% endif %}
+          {% if deliveries %}<ul class="timeline mt-4">{% for d in deliveries %}<li><span class="timeline__dot {% if d.status == 'cancelled' %}timeline__dot--muted{% endif %}"></span>
+            <div class="row row--between"><span class="timeline__title">{{ d.reference }}</span>{% status_badge d.status %}</div>
+            <div class="timeline__meta">{% if d.status == 'delivered' %}Delivered {{ d.delivered_at|date:"j M Y, H:i" }} by {{ d.delivered_by_name }} · verified by customer OTP{% elif d.status == 'assigned' %}Assigned to {{ d.contact.name }} · link expires {{ d.link_expires_at|date:"j M, H:i" }}{% elif d.status == 'cancelled' %}Cancelled {{ d.cancelled_at|date:"j M Y" }}{% if d.cancel_reason %} · {{ d.cancel_reason }}{% endif %}{% else %}Waiting to be dispatched{% if d.last_error %} · {{ d.last_error }}{% endif %}{% endif %}</div>
+            {% if is_retailer %}<a class="xs" href="{% url 'deliveries:detail' d.pk %}">Open</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+          {% if is_retailer and not open_delivery and w.status == 'pending' %}
+            <form method="post" action="{% url 'deliveries:new_for_sale' sale.pk %}" class="mt-4">{% csrf_token %}<button class="btn btn--primary btn--sm">{% icon "plus" 16 %} Arrange a new delivery</button></form>
+          {% endif %}
+        {% endif %}
+      </div></section>
+
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "clipboard" 18 %} Claims</div></div>
+      {% if claims %}<div class="table-wrap"><table class="table"><thead><tr><th>Claim</th><th>Issue</th><th>Status</th><th>Submitted</th></tr></thead><tbody>
+        {% for c in claims %}<tr data-href="{% url 'warranties:claim_detail' c.pk %}"><td class="strong">{{ c.reference }}</td><td>{{ c.issue_description|truncatechars:70 }}</td><td>{% status_badge c.status %}</td><td>{{ c.created_at|date:"j M Y" }}</td></tr>{% endfor %}</tbody></table></div>
+      {% else %}<div class="card__body small muted">No claims. Customers submit claims from the warranty portal after verifying with CNIC and OTP.</div>{% endif %}</section>
+  </div>
+
+  <aside class="stack">
+    <section class="card"><div class="card__body stack stack--sm">
+      <div class="row">{% include "components/product_thumb.html" with product=sale.product %}<div><div class="strong">{{ sale.product.name }}</div><div class="small muted">{{ sale.product.manufacturer.name }}</div></div></div>
+      <div class="doc-preview"><img src="{% url 'sales:document' sale.pk 'qr' 'png' %}?inline=1" alt="QR code" style="max-height:160px;box-shadow:none"></div>
+      <p class="xs muted center">The QR opens {{ sale.public_url }}</p>
+    </div></section>
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "user" 18 %} Customer</div></div>
+      <div class="card__body">
+        <div class="kv"><span class="kv__k">Name</span><span class="kv__v">{{ sale.customer.full_name }}</span></div>
+        {% if is_retailer %}
+          <div class="kv"><span class="kv__k">Mobile</span><span class="kv__v">{{ sale.customer.mobile }}</span></div>
+          <div class="kv"><span class="kv__k">Email</span><span class="kv__v">{{ sale.customer.email|default:"—" }}</span></div>
+          <div class="kv"><span class="kv__k">CNIC</span><span class="kv__v">{{ sale.customer.masked_cnic }}</span></div>
+        {% else %}
+          <p class="xs muted mt-2">{% icon "lock" 14 %} CNIC, phone, email and address are visible only to the selling retailer.</p>
+        {% endif %}
+      </div></section>
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "receipt" 18 %} Sale</div></div>
+      <div class="card__body">
+        <div class="kv"><span class="kv__k">Reference</span><span class="kv__v">{{ sale.reference }}</span></div>
+        <div class="kv"><span class="kv__k">Retailer</span><span class="kv__v">{{ sale.retailer.name }}</span></div>
+        {% if is_retailer %}<div class="kv"><span class="kv__k">Price</span><span class="kv__v">{{ sale.selling_price|pkr }}</span></div>
+        <div class="kv"><span class="kv__k">Payment</span><span class="kv__v">{{ sale.get_payment_method_display }}{% if sale.payment_reference %} · {{ sale.payment_reference }}{% endif %}</span></div>{% endif %}
+        <div class="kv"><span class="kv__k">Handover</span><span class="kv__v">{{ sale.get_fulfilment_display }}</span></div>
+      </div></section>
+  </aside>
+</div>
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "layouts/site.html" %}
+{% load ui %}
+{% comment %}
+  Public product lookup (Figma frames "Public / Product lookup · Result" and
+  "· Not found"). A found ID redirects to the product page, which shows the
+  same search box above the result.
+{% endcomment %}
+{% block title %}Check a product{% endblock %}
+{% block site_content %}
+<div class="lookup-page">
+  <div class="container lookup-page__inner">
+    <h1>Check a product</h1>
+    <p class="secondary">Enter the 12-digit product ID printed under the QR code on the sticker or warranty card.</p>
+    {% include "portal/_lookup_form.html" with unit_value=form.unit_id.value|default:"" %}
+    {% if not_found %}
+      <div class="alert alert--warning">{% icon "alert-triangle" 20 %}<div><div class="alert__title">We couldn’t find that product ID</div>Check the 12 digits on the sticker and try again, or scan the QR code with your phone camera. If the product was just sold, ask the store to confirm the sale was saved.</div></div>
+    {% else %}
+      <div class="alert alert--teal">{% icon "lock" 20 %}<div><div class="alert__title">Your details stay private</div>The product ID shows only product information. To open your warranty card or submit a claim, you confirm your CNIC and a one-time code sent to your registered mobile.</div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

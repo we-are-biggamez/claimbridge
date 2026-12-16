@@ -1,0 +1,36 @@
+{% extends "layouts/auth.html" %}
+{% load ui %}
+{% comment %}
+  Log in (Figma frames "Auth / Login" and "Auth / Login · Error").
+  Errors from the form are shown as one red alert above the fields.
+{% endcomment %}
+{% block title %}Log in{% endblock %}
+{% block auth_content %}
+<h1>Log in</h1>
+<p class="auth__lead">For manufacturer and retailer business owners.</p>
+<form method="post" class="form" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if form.non_field_errors %}
+    <div class="alert alert--error">{% icon "alert-triangle" 20 %}<div>{% for e in form.non_field_errors %}<div class="alert__title">{{ e }}</div>{% endfor %}</div></div>
+  {% endif %}
+  {% include "components/field.html" with field=form.email icon="mail" %}
+  <div class="field{% if form.password.errors %} field--error{% endif %}">
+    <label class="field__label" for="{{ form.password.id_for_label }}">Password</label>
+    <div class="input-icon">{% icon "lock" 18 %}{{ form.password }}</div>
+    {% for error in form.password.errors %}<span class="field__error">{% icon "alert" 14 %} {{ error }}</span>{% endfor %}
+  </div>
+  <div class="row row--between">
+    <label class="checkbox">{{ form.remember }} <span>Keep me signed in</span></label>
+    <a class="small strong" href="{% url 'accounts:password_reset' %}">Forgot password?</a>
+  </div>
+  <button class="btn btn--primary btn--lg btn--block" type="submit" {% if locked %}disabled{% endif %}>Log in</button>
+</form>
+{% if unverified_email %}
+<form method="post" action="{% url 'accounts:resend_verification' %}" class="mt-4">{% csrf_token %}
+  <input type="hidden" name="email" value="{{ unverified_email }}">
+  <button class="btn btn--secondary btn--block">{% icon "mail" 18 %} Resend verification email</button>
+</form>
+{% endif %}
+<p class="auth__switch">New to ClaimBridge? <a href="{% url 'accounts:register_choice' %}" class="strong">Register your business</a></p>
+{% endblock %}

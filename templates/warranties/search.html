@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Warranties{% endblock %}
+{% block page_title %}Warranties{% endblock %}
+{% block page_subtitle %}Find warranties for your own sales by 12-digit unit ID, customer CNIC or name. Other stores' records are never searched.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'sales:customer_list' %}">{% icon "users" 18 %} Customers</a><a class="btn btn--secondary" href="{% url 'warranties:claim_list' %}">{% icon "wrench" 18 %} Warranty claims{% if nav_counts.open_claims %} <span class="badge badge--amber">{{ nav_counts.open_claims }}</span>{% endif %}</a>{% endblock %}
+{% block content %}
+<section class="card mb-6"><div class="card__body">
+  <form method="get" class="row row--wrap">
+    <label class="input-icon flex-1" style="min-width:260px">{% icon "search" 18 %}<input class="input" style="height:48px;font-size:16px" type="search" name="q" value="{{ q }}" placeholder="482 017 395 621  ·  35202-1234567-1  ·  Ahmed Khan" autofocus></label>
+    <button class="btn btn--primary btn--lg">Search</button>
+  </form>
+  <div class="row row--wrap mt-3 xs muted"><span>{% icon "qr" 14 %} 12 digits = unit ID</span><span>{% icon "key" 14 %} 13 digits = CNIC (hyphens optional)</span><span>{% icon "lock" 14 %} CNICs are matched by secure fingerprint</span></div>
+</div></section>
+{% if error %}<div class="alert alert--error mb-4">{% icon "alert" %}<div>{{ error }}</div></div>{% endif %}
+{% if results is not None %}
+<section class="card">
+  <div class="card__head"><div class="card__title">{% if customer %}Purchases by {{ customer.full_name }}{% else %}Results{% endif %}</div><span class="small muted">{{ results|length }} found{% if searched_by == 'cnic' %} for CNIC{% elif searched_by == 'unit' %} for unit ID{% endif %}</span></div>
+  {% if results %}
+  <div class="table-wrap"><table class="table"><thead><tr><th>Unit ID</th><th>Product</th><th>Customer</th><th>Purchased</th><th>Warranty</th><th>Expires</th><th class="right">Documents</th></tr></thead><tbody>
+    {% for s in results %}<tr data-href="{% url 'sales:detail' s.pk %}">
+      <td class="unit-id">{{ s.unit_id|unit_id }}</td><td><div class="cell-main">{{ s.product.name }}</div><div class="cell-sub">{{ s.product.manufacturer.name }}</div></td>
+      <td>{{ s.customer.full_name }}<div class="cell-sub">{{ s.customer.masked_cnic }}</div></td><td>{{ s.created_at|date:"j M Y" }}</td>
+      <td>{% status_badge s.warranty.status %}</td><td>{{ s.warranty.end_date|date:"j M Y"|default:"On delivery" }}</td>
+      <td class="right nowrap"><a class="btn btn--ghost btn--sm" href="{% url 'sales:document' s.pk 'card' 'pdf' %}">{% icon "file" 16 %} Card</a><a class="btn btn--ghost btn--sm" href="{% url 'sales:document' s.pk 'sticker' 'pdf' %}">{% icon "qr" 16 %} Sticker</a></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}{% include "components/empty.html" with title="No matching warranty" text="Check the number and try again. Only sales registered by your store can be found." icon="search" %}{% endif %}
+</section>
+{% endif %}
+{% endblock %}

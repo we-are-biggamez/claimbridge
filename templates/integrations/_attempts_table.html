@@ -1,0 +1,4 @@
+{% load ui %}
+<div class="table-wrap"><table class="table"><thead><tr><th>Time</th><th>Purpose</th><th>Channel</th><th>Recipient</th><th>Status</th><th>Provider response</th></tr></thead><tbody>
+{% for a in rows %}<tr><td class="nowrap">{{ a.created_at|date:"j M, H:i:s" }}</td><td>{{ a.get_purpose_display }}</td><td>{{ a.channel|upper }}</td><td>{{ a.recipient_masked }}</td><td>{% status_badge a.status %}</td><td class="small muted">{{ a.provider_message|default:"—" }}</td></tr>{% endfor %}
+</tbody></table></div>

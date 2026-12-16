@@ -1,0 +1,12 @@
+{% load ui %}
+<section class="card"><div class="card__body stack stack--sm">
+  <div class="row"><span class="avatar avatar--lg avatar--navy">{% if org.logo %}<img src="{{ org.logo.url }}" alt="">{% else %}{{ org.initials }}{% endif %}</span>
+    <div><div class="strong" style="font-family:var(--font-head);font-size:17px">{{ org.name }}</div><div class="small muted">{{ org.get_role_display }}{% if org.city %} · {{ org.city }}{% endif %}</div></div></div>
+  {% if org.description %}<p class="small secondary">{{ org.description }}</p>{% endif %}
+  <div>
+    <div class="kv"><span class="kv__k">{% icon "mail" 16 %} Email</span><span class="kv__v"><a href="mailto:{{ org.contact_email }}">{{ org.contact_email }}</a></span></div>
+    <div class="kv"><span class="kv__k">{% icon "phone" 16 %} Phone</span><span class="kv__v">{{ org.phone }}</span></div>
+    {% if org.address %}<div class="kv"><span class="kv__k">{% icon "map-pin" 16 %} Address</span><span class="kv__v">{{ org.address }}</span></div>{% endif %}
+    {% if org.website %}<div class="kv"><span class="kv__k">{% icon "globe" 16 %} Website</span><span class="kv__v"><a href="{{ org.website }}" target="_blank" rel="noopener">Visit</a></span></div>{% endif %}
+  </div>
+</div></section>

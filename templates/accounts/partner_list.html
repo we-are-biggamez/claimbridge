@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Retail partners{% endblock %}
+{% block page_title %}{% if tab == "pending" %}Retailer requests{% else %}Retail partners{% endif %}{% endblock %}
+{% block page_subtitle %}Approve connection requests. Only approved retailers can receive stock and register sales of your products.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'catalog:inventory' %}">{% icon "layers" 18 %} Stock allocation</a><a class="btn btn--primary" href="{% url 'catalog:allocate' %}">{% icon "plus" 18 %} Allocate stock</a>{% endblock %}
+{% block content %}
+<nav class="tabs">
+  <a class="tab {% if tab == 'pending' %}is-active{% endif %}" href="?tab=pending">Requests <span class="tab__count">{{ counts.pending }}</span></a>
+  <a class="tab {% if tab == 'approved' %}is-active{% endif %}" href="?tab=approved">Approved partners <span class="tab__count">{{ counts.approved }}</span></a>
+  <a class="tab {% if tab == 'history' %}is-active{% endif %}" href="?tab=history">Rejected & revoked <span class="tab__count">{{ counts.history }}</span></a>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <label class="input-icon">{% icon "search" 18 %}<input class="input input--sm" type="search" name="q" value="{{ q }}" placeholder="Search retailer or city" data-live-search></label>
+  </form>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Retailer</th><th>City</th><th>{% if tab == 'pending' %}Requested{% else %}Updated{% endif %}</th><th>Status</th><th class="right">Actions</th></tr></thead>
+    <tbody>
+    {% for p in page_obj %}
+      <tr data-href="{% url 'accounts:partner_detail' p.pk %}">
+        <td><div class="cell-media"><span class="avatar avatar--sq">{% if p.retailer.logo %}<img src="{{ p.retailer.logo.url }}" alt="">{% else %}{{ p.retailer.initials }}{% endif %}</span>
+          <div><div class="cell-main">{{ p.retailer.name }}</div><div class="cell-sub">{{ p.retailer.contact_email }}</div>
+          {% if p.message and tab == 'pending' %}<div class="cell-sub" style="max-width:380px">“{{ p.message|truncatechars:120 }}”</div>{% endif %}</div></div></td>
+        <td>{{ p.retailer.city|default:"—" }}</td>
+        <td class="nowrap">{% if tab == 'pending' %}{{ p.requested_at|date:"j M Y" }}{% else %}{{ p.responded_at|default:p.requested_at|date:"j M Y" }}{% endif %}</td>
+        <td>{% status_badge p.status %}</td>
+        <td class="right nowrap">
+          {% if p.status == 'pending' %}
+            <form method="post" action="{% url 'accounts:partner_respond' p.pk %}" class="inline-form" data-confirm="Reject {{ p.retailer.name }}?" data-confirm-text="They will be notified in their connections list and can request again later." data-confirm-variant="danger" data-confirm-label="Reject request">
+              {% csrf_token %}<input type="hidden" name="action" value="reject"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn--danger-soft btn--sm">{% icon "x" 16 %} Reject</button></form>
+            <form method="post" action="{% url 'accounts:partner_respond' p.pk %}" class="inline-form" data-confirm="Approve {{ p.retailer.name }}?" data-confirm-text="They will be able to receive stock allocations and sell your products." data-confirm-label="Approve">
+              {% csrf_token %}<input type="hidden" name="action" value="approve"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="btn btn--primary btn--sm">{% icon "check" 16 %} Approve</button></form>
+          {% else %}
+            <a class="btn btn--secondary btn--sm" href="{% url 'accounts:partner_detail' p.pk %}">View {% icon "chevron-right" 16 %}</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% include "components/pagination.html" %}
+  {% else %}
+    {% if tab == 'pending' %}{% include "components/empty.html" with title="No pending requests" text="When a retailer asks to sell your products, the request appears here for your approval." %}
+    {% elif tab == 'approved' %}{% include "components/empty.html" with title="No approved partners yet" text="Approve a retailer's request to start allocating stock to them." %}
+    {% else %}{% include "components/empty.html" with title="Nothing here" text="Rejected and revoked connections are kept here for your records." %}{% endif %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<main class="portal" style="display:grid;grid-template-columns:minmax(0,480px);justify-content:center;align-content:center;padding:24px">
+  <div class="card status-hero fade-in" style="max-width:480px;width:100%">
+    <div class="status-hero__icon {% if code == 500 %}status-hero__icon--error{% else %}status-hero__icon--warn{% endif %}">{% if code == 403 %}{% icon "lock" 30 %}{% else %}{% icon "alert" 30 %}{% endif %}</div>
+    <div class="xs muted strong">ERROR {{ code }}</div>
+    <h1 class="mt-2">{{ title }}</h1>
+    <p class="secondary mt-2">{{ text }}</p>
+    <div class="row mt-6" style="justify-content:center"><a class="btn btn--secondary" href="javascript:history.back()">{% icon "arrow-left" 16 %} Go back</a><a class="btn btn--primary" href="/">Home</a></div>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Integrations{% endblock %}
+{% block page_title %}Integrations{% endblock %}
+{% block page_subtitle %}Connect your own Veevo Tech SMS account and email server. ClaimBridge uses them to send delivery links, customer codes and warranty emails in your store's name.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'integrations:log' %}">{% icon "history" 18 %} Message log</a>{% if not live %}<a class="btn btn--secondary" href="{% url 'integrations:outbox' %}">{% icon "inbox" 18 %} Dev outbox</a>{% endif %}{% endblock %}
+{% block content %}
+{% if not live %}<div class="alert alert--info mb-6">{% icon "info" %}<div><div class="alert__title">Local simulation mode</div>Messages are not really sent. They appear in the <a href="{% url 'integrations:outbox' %}">developer outbox</a> so you can test the full flow. Set <code>MESSAGING_MODE=live</code> in <code>.env</code> to send real SMS and email.</div></div>{% endif %}
+<div class="grid grid--2">
+  <section class="card">
+    <div class="card__head"><div><div class="card__title">{% icon "message" 18 %} Veevo Tech SMS</div><div class="card__sub">Delivery links and customer OTP codes</div></div>{% if cfg.sms_configured %}{% status_badge "active" "Connected" %}{% else %}{% status_badge "pending" "Not configured" %}{% endif %}</div>
+    <div class="card__body stack stack--sm">
+      {% if cfg.sms_configured %}<div class="kv"><span class="kv__k">Saved API key</span><span class="kv__v mono">{{ cfg.masked_sms_api_key }}</span></div>{% endif %}
+      <form method="post" class="form" novalidate>{% csrf_token %}<input type="hidden" name="section" value="sms">
+        {% include "components/field.html" with field=sms_form.api_key icon="key" %}
+        {% include "components/field.html" with field=sms_form.sender_id %}
+        <div class="row"><button class="btn btn--primary">Save SMS settings</button></div>
+      </form>
+    </div>
+    <div class="card__foot">
+      <form method="post" action="{% url 'integrations:test_sms' %}" class="row flex-1" style="min-width:260px">{% csrf_token %}
+        <input class="input input--sm flex-1" name="to" value="{{ test_sms_form.to.value }}" aria-label="Test number">
+        <button class="btn btn--secondary btn--sm" {% if not cfg.sms_configured %}disabled{% endif %}>{% icon "send" 14 %} Test SMS</button></form>
+      {% if cfg.sms_configured %}<form method="post" data-confirm="Remove the saved SMS API key?" data-confirm-variant="danger" data-confirm-label="Remove">{% csrf_token %}<input type="hidden" name="section" value="clear_sms"><button class="btn btn--ghost btn--sm text-red">Remove</button></form>{% endif %}
+    </div>
+  </section>
+  <section class="card">
+    <div class="card__head"><div><div class="card__title">{% icon "mail" 18 %} SMTP email</div><div class="card__sub">Email OTP fallback and warranty emails</div></div>{% if cfg.email_configured %}{% status_badge "active" "Connected" %}{% else %}{% status_badge "pending" "Not configured" %}{% endif %}</div>
+    <form method="post" class="card__body form" novalidate>{% csrf_token %}<input type="hidden" name="section" value="email">
+      <div class="form-grid">
+        {% include "components/field.html" with field=email_form.smtp_host %}
+        {% include "components/field.html" with field=email_form.smtp_port %}
+        {% include "components/field.html" with field=email_form.smtp_username %}
+        <div class="field{% if email_form.smtp_password.errors %} field--error{% endif %}"><label class="field__label" for="{{ email_form.smtp_password.id_for_label }}">{{ email_form.smtp_password.label }}</label>{{ email_form.smtp_password }}
+          <span class="field__help">{% if cfg.smtp_password_encrypted %}Saved (encrypted). Leave empty to keep it.{% else %}Use an app password if your provider requires one.{% endif %}</span>{% for e in email_form.smtp_password.errors %}<span class="field__error">{{ e }}</span>{% endfor %}</div>
+        {% include "components/field.html" with field=email_form.smtp_from_email span=2 %}
+        {% include "components/field.html" with field=email_form.send_warranty_email span=2 %}
+      </div>
+      <div class="row"><button class="btn btn--primary">Save email settings</button></div>
+    </form>
+    <div class="card__foot">
+      <form method="post" action="{% url 'integrations:test_email' %}" class="row flex-1" style="min-width:260px">{% csrf_token %}
+        <input class="input input--sm flex-1" type="email" name="to" value="{{ test_email_form.to.value }}" aria-label="Test email">
+        <button class="btn btn--secondary btn--sm" {% if not cfg.email_configured %}disabled{% endif %}>{% icon "send" 14 %} Test email</button></form>
+      {% if cfg.email_configured %}<form method="post" data-confirm="Remove the saved SMTP credentials?" data-confirm-variant="danger" data-confirm-label="Remove">{% csrf_token %}<input type="hidden" name="section" value="clear_email"><button class="btn btn--ghost btn--sm text-red">Remove</button></form>{% endif %}
+    </div>
+  </section>
+</div>
+
+<div class="grid grid--2 mt-6">
+  <section class="card"><div class="card__head"><div class="card__title">{% icon "info" 18 %} Setup guide · Veevo Tech SMS</div></div>
+    <div class="card__body"><ol class="small secondary" style="margin:0;padding-left:18px;display:grid;gap:8px">
+      <li>Create or sign in to your account at <a href="https://www.veevotech.com/" target="_blank" rel="noopener">veevotech.com</a> and buy SMS credits.</li>
+      <li>Open the API section of your Veevo Tech dashboard and copy your <strong>API key (hash)</strong>.</li>
+      <li>If Veevo Tech approved a branded sender ID (mask) for your business, enter it; otherwise leave it empty.</li>
+      <li>Paste the key above, save, then press <strong>Test SMS</strong>. Tests go only to your business phone.</li>
+      <li>Read the official documentation at <a href="https://veevotech.com/api-docs/sms" target="_blank" rel="noopener">veevotech.com/api-docs/sms</a> and error codes at <a href="https://veevotech.com/api-docs/errors" target="_blank" rel="noopener">api-docs/errors</a>.</li>
+    </ol>
+    <p class="xs muted mt-3">{% icon "lock" 12 %} Your key is encrypted before it is stored and is never shown again in full. SMS invitations never include the customer's address or CNIC.</p></div></section>
+  <section class="card"><div class="card__head"><div class="card__title">{% icon "info" 18 %} Setup guide · SMTP email</div></div>
+    <div class="card__body"><ol class="small secondary" style="margin:0;padding-left:18px;display:grid;gap:8px">
+      <li>Use your business mailbox provider's SMTP server (for example Google Workspace: <code>smtp.gmail.com</code>, Microsoft 365: <code>smtp.office365.com</code>).</li>
+      <li>Choose port <strong>587</strong> (STARTTLS) or <strong>465</strong> (SSL). Connections always use TLS.</li>
+      <li>If your account has two-step verification, create an <strong>app password</strong> and use it here.</li>
+      <li>Save, then press <strong>Test email</strong>. Tests go only to your own business or sign-in address.</li>
+    </ol></div></section>
+</div>
+
+<section class="card mt-6"><div class="card__head"><div class="card__title">Recent messages</div><a class="btn btn--ghost btn--sm" href="{% url 'integrations:log' %}">View all</a></div>
+  {% if attempts %}{% include "integrations/_attempts_table.html" with rows=attempts %}{% else %}<div class="card__body small muted">No messages sent yet.</div>{% endif %}</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Claims{% endblock %}
+{% block page_title %}Warranty claims{% endblock %}
+{% block page_subtitle %}{% if is_manufacturer %}Review claims submitted by verified customers and record the outcome.{% else %}Status of claims for products your store sold. The manufacturer handles each claim.{% endif %}{% endblock %}
+{% block content %}
+<nav class="tabs">
+  <a class="tab {% if not status %}is-active{% endif %}" href="?">All</a>
+  <a class="tab {% if status == 'submitted' %}is-active{% endif %}" href="?status=submitted">Submitted <span class="tab__count">{{ counts.submitted }}</span></a>
+  <a class="tab {% if status == 'in_review' %}is-active{% endif %}" href="?status=in_review">In review <span class="tab__count">{{ counts.in_review }}</span></a>
+  <a class="tab {% if status == 'resolved' %}is-active{% endif %}" href="?status=resolved">Resolved <span class="tab__count">{{ counts.resolved }}</span></a>
+  <a class="tab {% if status == 'rejected' %}is-active{% endif %}" href="?status=rejected">Rejected <span class="tab__count">{{ counts.rejected }}</span></a>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get"><input type="hidden" name="status" value="{{ status }}"><label class="input-icon">{% icon "search" 18 %}<input class="input input--sm" type="search" name="q" value="{{ q }}" placeholder="Claim no., unit ID, customer or issue" data-live-search></label></form>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table"><thead><tr><th>Claim</th><th>Product</th>{% if is_manufacturer %}<th>Retailer</th>{% endif %}<th>Customer</th><th>Issue</th><th>Status</th><th>Updated</th></tr></thead><tbody>
+    {% for c in page_obj %}<tr data-href="{% url 'warranties:claim_detail' c.pk %}">
+      <td><div class="cell-main">{{ c.reference }}</div><div class="cell-sub">{{ c.created_at|date:"j M Y" }}</div></td>
+      <td>{{ c.warranty.product_name }}<div class="cell-sub unit-id">{{ c.warranty.sale.unit_id|unit_id }}</div></td>
+      {% if is_manufacturer %}<td>{{ c.warranty.sale.retailer.name }}</td>{% endif %}
+      <td>{{ c.warranty.sale.customer.full_name }}</td><td class="small" style="max-width:280px">{{ c.issue_description|truncatechars:80 }}</td>
+      <td>{% status_badge c.status %}</td><td class="nowrap">{{ c.updated_at|date:"j M, H:i" }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% include "components/pagination.html" %}
+  {% else %}{% include "components/empty.html" with title="No claims here" text="Customers submit claims from the warranty portal after verifying their identity with CNIC and OTP." %}{% endif %}
+</section>
+{% endblock %}

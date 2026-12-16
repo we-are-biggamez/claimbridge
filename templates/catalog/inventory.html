@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Stock allocation{% endblock %}
+{% block page_title %}Stock allocation{% endblock %}
+{% block page_subtitle %}Allocated, sold and available units for each retail partner, grouped by SKU. Each retailer's stock is independent.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'catalog:movements' %}">{% icon "history" 18 %} Movement history</a><a class="btn btn--primary" href="{% url 'catalog:allocate' %}">{% icon "plus" 18 %} Allocate stock</a>{% endblock %}
+{% block content %}
+<section class="stats">
+  <div class="stat"><div class="stat__top"><span class="stat__label">Allocated</span><span class="stat__icon">{% icon "archive" 18 %}</span></div><div class="stat__value">{{ totals.allocated|default:0 }}</div><span class="stat__meta">for the current filter</span></div>
+  <div class="stat"><div class="stat__top"><span class="stat__label">Sold</span><span class="stat__icon stat__icon--blue">{% icon "receipt" 18 %}</span></div><div class="stat__value">{{ totals.sold|default:0 }}</div><span class="stat__meta">registered through POS</span></div>
+  <div class="stat"><div class="stat__top"><span class="stat__label">Available</span><span class="stat__icon stat__icon--navy">{% icon "package" 18 %}</span></div><div class="stat__value">{{ totals.available|default:0 }}</div><span class="stat__meta">still on retailer shelves</span></div>
+</section>
+<section class="card">
+  <form class="toolbar" method="get" data-autosubmit>
+    {% icon "filter" 18 "muted" %}
+    <select class="select input--sm" name="retailer" style="width:auto" aria-label="Retailer"><option value="">All retailers</option>{% for r in retailers %}<option value="{{ r.pk }}" {% if retailer == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>
+    <select class="select input--sm" name="product" style="width:auto" aria-label="Product"><option value="">All SKUs</option>{% for p in products %}<option value="{{ p.pk }}" {% if product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.sku }} · {{ p.name }}</option>{% endfor %}</select>
+    {% if retailer or product %}<a class="btn btn--ghost btn--sm" href="{% url 'catalog:inventory' %}">Clear</a>{% endif %}
+  </form>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>SKU</th><th>Product</th><th>Retailer</th><th class="num">Allocated</th><th class="num">Sold</th><th class="num">Available</th><th style="width:160px">Sell-through</th><th></th></tr></thead>
+    <tbody>{% for s in page_obj %}<tr>
+      <td><span class="sku">{{ s.product.sku }}</span></td>
+      <td><a class="cell-main" href="{{ s.product.get_absolute_url }}">{{ s.product.name }}</a></td>
+      <td>{{ s.retailer.name }}<div class="cell-sub">{{ s.retailer.city }}</div></td>
+      <td class="num">{{ s.allocated }}</td><td class="num">{{ s.sold }}</td><td class="num strong {% if s.available == 0 %}text-red{% endif %}">{{ s.available }}</td>
+      <td><div class="progress"><div class="progress__bar" style="width:{{ s.sold|percent:s.allocated }}%"></div></div><div class="xs muted mt-1">{{ s.sold|percent:s.allocated }}% sold</div></td>
+      <td class="right nowrap"><a class="btn btn--ghost btn--sm" href="{% url 'catalog:adjust' s.pk %}">Adjust</a><a class="btn btn--ghost btn--sm" href="{% url 'catalog:allocate' %}?retailer={{ s.retailer_id }}&product={{ s.product_id }}">{% icon "plus" 16 %}</a></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% include "components/pagination.html" %}
+  {% elif has_partners %}
+    {% url 'catalog:allocate' as alloc_url %}{% include "components/empty.html" with title="No stock allocated yet" text="Allocate units of a SKU to one of your approved retailers to get started." action_url=alloc_url action_label="Allocate stock" %}
+  {% else %}
+    {% url 'accounts:partner_list' as p_url %}{% include "components/empty.html" with title="No approved retail partners" text="Approve a retailer's connection request before allocating stock." action_url=p_url action_label="Review requests" action_icon="handshake" %}
+  {% endif %}
+</section>
+{% endblock %}

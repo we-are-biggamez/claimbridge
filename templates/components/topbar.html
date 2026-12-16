@@ -1,0 +1,47 @@
+{% load ui %}
+{% comment %}
+  Top bar (Figma: "App shell / Top bar"): 64px, search on the left, help and
+  notification buttons on the right. Both buttons open real dropdown menus
+  (handled by data-dropdown in static/js/app.js).
+{% endcomment %}
+<header class="topbar">
+  <button class="icon-btn topbar__menu" data-toggle="sidebar" aria-label="Open menu">{% icon "menu" 20 %}</button>
+  {# Global search: sales list searches product IDs, SKUs, product names and businesses. #}
+  <form class="topbar__search" method="get" action="{% url 'sales:list' %}" role="search">
+    <label class="input-icon">{% icon "search" 18 %}
+      <span class="sr-only">Search</span>
+      <input class="input" type="search" name="q" placeholder="Search sales, product IDs or SKUs" value="{{ request.GET.q|default:'' }}">
+    </label>
+  </form>
+  <div class="topbar__right">
+    {% if messaging_simulated %}
+      <a href="{% url 'integrations:outbox' %}" class="chip" title="SMS and email are simulated in local mode">{% icon "inbox" 14 %} Dev outbox</a>
+    {% endif %}
+    <div class="dropdown" data-dropdown>
+      <button class="icon-btn" data-dropdown-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Help">{% icon "help" 20 %}</button>
+      <div class="dropdown__menu" role="menu">
+        <div class="dropdown__head"><div class="strong small">Help</div><div class="xs muted">Guides for owners and staff</div></div>
+        <a class="dropdown__item" href="{% url 'core:guide' %}">{% icon "file-text" 18 %} Setup guide</a>
+        <a class="dropdown__item" href="{% url 'portal:lookup' %}" target="_blank" rel="noopener">{% icon "qr-code" 18 %} Check a product {% icon "external" 14 "muted" %}</a>
+        <a class="dropdown__item" href="{% url 'core:privacy' %}">{% icon "lock" 18 %} Privacy &amp; data use</a>
+        <a class="dropdown__item" href="{% url 'core:contact' %}">{% icon "mail" 18 %} Contact support</a>
+      </div>
+    </div>
+    <div class="dropdown" data-dropdown>
+      <button class="icon-btn" data-dropdown-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Notifications{% if notifications %} ({{ notifications|length }}){% endif %}">
+        {% icon "bell" 20 %}{% if notifications %}<span class="icon-btn__dot"></span>{% endif %}
+      </button>
+      <div class="dropdown__menu notif" role="menu">
+        <div class="notif__head">Needs attention {% if notifications %}<span class="badge badge--teal">{{ notifications|length }}</span>{% endif %}</div>
+        {% for n in notifications %}
+          <a class="notif__item" href="{{ n.url }}" role="menuitem">
+            <span class="notif__icon">{% icon n.icon 18 %}</span>
+            <span><span class="strong small" style="display:block">{{ n.title }}</span><span class="xs muted">{{ n.text }}</span></span>
+          </a>
+        {% empty %}
+          <div class="notif__empty">{% icon "check-circle" 20 "text-teal" %}<div class="mt-1">You're all caught up.</div></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</header>

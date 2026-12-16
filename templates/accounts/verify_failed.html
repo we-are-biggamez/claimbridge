@@ -1,0 +1,14 @@
+{% extends "layouts/auth.html" %}
+{% load ui %}
+{% block title %}Link expired{% endblock %}
+{% block auth_content %}
+<div class="status-hero" style="padding-left:0;padding-right:0">
+  <div class="status-hero__icon status-hero__icon--error">{% icon "x-circle" 30 %}</div>
+  <h1>This link is invalid or expired</h1>
+  <p class="auth__lead mt-2">Verification links can be used once. Request a new one below.</p>
+</div>
+<form method="post" action="{% url 'accounts:resend_verification' %}" class="form">{% csrf_token %}
+  <div class="field"><label class="field__label" for="email">Email address</label><input id="email" type="email" name="email" required></div>
+  <button class="btn btn--primary btn--block">Send a new link</button>
+</form>
+{% endblock %}

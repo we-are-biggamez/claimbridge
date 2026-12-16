@@ -1,0 +1,1 @@
+{% load ui %}{% if product.image %}<img class="thumb{% if large %} thumb--lg{% endif %}" src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<div class="thumb-ph{% if large %} thumb-ph--lg{% endif %}">{% icon "package" large|yesno:"48,20" %}</div>{% endif %}

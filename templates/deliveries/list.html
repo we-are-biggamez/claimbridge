@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Deliveries{% endblock %}
+{% block page_title %}Deliveries{% endblock %}
+{% block page_subtitle %}{% if is_retailer %}Home deliveries confirmed by the customer's OTP. Failed sends stay pending so you can retry.{% else %}Delivery status for your products. Addresses stay private to the retailer.{% endif %}{% endblock %}
+{% block page_actions %}{% if is_retailer %}<a class="btn btn--secondary" href="{% url 'deliveries:contact_list' %}">{% icon "users" 18 %} Delivery contacts</a>{% endif %}{% endblock %}
+{% block content %}
+<nav class="tabs">
+  <a class="tab {% if not status %}is-active{% endif %}" href="?">All</a>
+  <a class="tab {% if status == 'pending' %}is-active{% endif %}" href="?status=pending">Pending <span class="tab__count">{{ counts.pending }}</span></a>
+  <a class="tab {% if status == 'assigned' %}is-active{% endif %}" href="?status=assigned">Assigned <span class="tab__count">{{ counts.assigned }}</span></a>
+  <a class="tab {% if status == 'delivered' %}is-active{% endif %}" href="?status=delivered">Delivered <span class="tab__count">{{ counts.delivered }}</span></a>
+  <a class="tab {% if status == 'cancelled' %}is-active{% endif %}" href="?status=cancelled">Cancelled <span class="tab__count">{{ counts.cancelled }}</span></a>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get"><input type="hidden" name="status" value="{{ status }}"><label class="input-icon">{% icon "search" 18 %}<input class="input input--sm" type="search" name="q" value="{{ q }}" placeholder="Unit ID, customer or delivery person" data-live-search></label></form>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table"><thead><tr><th>Delivery</th><th>Product</th>{% if is_manufacturer %}<th>Retailer</th>{% endif %}<th>Customer</th><th>Delivery person</th><th>Status</th><th>Updated</th></tr></thead><tbody>
+    {% for d in page_obj %}<tr {% if is_retailer %}data-href="{% url 'deliveries:detail' d.pk %}"{% else %}data-href="{% url 'sales:detail' d.sale_id %}"{% endif %}>
+      <td><div class="cell-main">{{ d.reference }}</div><div class="cell-sub unit-id">{{ d.sale.unit_id|unit_id }}</div></td>
+      <td>{{ d.sale.product.name }}</td>{% if is_manufacturer %}<td>{{ d.sale.retailer.name }}</td>{% endif %}
+      <td>{{ d.sale.customer.full_name }}</td>
+      <td>{{ d.contact.name|default:"—" }}</td>
+      <td>{% status_badge d.status %}{% if d.last_error and is_retailer %}<div class="cell-sub text-red mt-1">{{ d.last_error|truncatechars:48 }}</div>{% endif %}</td>
+      <td class="nowrap">{{ d.updated_at|date:"j M, H:i" }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% include "components/pagination.html" %}
+  {% else %}{% include "components/empty.html" with title="No deliveries here" text="Home-delivery sales create a delivery record automatically." %}{% endif %}
+</section>
+{% endblock %}

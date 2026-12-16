@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% comment %}
+  Layout for registration pages (Figma frames "Auth / Register ..."): a white
+  header with the logo and a link on the right, then content on the slate canvas.
+{% endcomment %}
+{% load ui %}
+{% block body_class %}onboarding{% endblock %}
+{% block body %}
+<header class="onboarding__head">
+  <div class="container onboarding__inner">
+    {% include "components/logo.html" %}
+    <div class="small">{% block onboarding_right %}{% endblock %}</div>
+  </div>
+</header>
+<main class="container onboarding__main fade-in" id="main">{% block onboarding_content %}{% endblock %}</main>
+{% endblock %}

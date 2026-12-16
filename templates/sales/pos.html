@@ -1,0 +1,81 @@
+{% extends "layouts/app.html" %}
+{% load ui static %}
+{% block title %}Point of sale{% endblock %}
+{% block page_title %}Point of sale{% endblock %}
+{% block page_subtitle %}One unit per transaction. A unique 12-digit product ID, QR sticker and warranty card are created when you save.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'sales:list' %}">{% icon "history" 18 %} Sales</a>{% endblock %}
+{% block content %}
+{% if not has_partners %}
+<section class="card">{% url 'accounts:discover' as d_url %}{% include "components/empty.html" with title="Connect with a manufacturer first" text="You can only sell products from manufacturers who have approved your connection and allocated stock to you." action_url=d_url action_label="Discover manufacturers" action_icon="search" %}</section>
+{% else %}
+<div class="stepper"><span class="step is-current"><span class="step__num">1</span>Product</span><span class="step__line"></span><span class="step"><span class="step__num">2</span>Customer</span><span class="step__line"></span><span class="step"><span class="step__num">3</span>Payment & handover</span><span class="step__line"></span><span class="step"><span class="step__num">4</span>Print documents</span></div>
+<form method="post" id="pos-form" data-lookup-url="{% url 'sales:lookup' %}" novalidate>{% csrf_token %}
+  {{ form.idempotency_key }}{{ form.product }}
+  <div class="grid grid--main-side">
+    <div class="stack">
+      {% include "components/form_errors.html" %}
+      <section class="card"><div class="card__head"><div><div class="card__title"><span class="chip">1</span> Product</div><div class="card__sub">Select the manufacturer, then type or scan the model SKU / barcode.</div></div></div>
+        <div class="card__body form">
+          <div class="form-grid">
+            {% include "components/field.html" with field=form.manufacturer icon="factory" %}
+            <div class="field{% if form.product.errors %} field--error{% endif %}" style="position:relative">
+              <label class="field__label" for="sku-query">SKU or barcode</label>
+              <div class="input-icon">{% icon "barcode" 18 %}<input id="sku-query" name="sku_query" type="text" autocomplete="off" placeholder="e.g. NOV-FAN-01" value="{{ sku_prefill }}" style="text-transform:uppercase"></div>
+              <span class="field__help">A keyboard-style barcode scanner works here too.</span>
+              {% for e in form.product.errors %}<span class="field__error">{% icon "alert" 14 %} {{ e }}</span>{% endfor %}
+              <div id="sku-suggestions" class="stack stack--sm" style="gap:2px"></div>
+            </div>
+          </div>
+          <div id="lookup-result" aria-live="polite"></div>
+        </div></section>
+
+      <section class="card"><div class="card__head"><div><div class="card__title"><span class="chip">2</span> Customer</div><div class="card__sub">Used to verify the customer before they can open their warranty or submit a claim.</div></div></div>
+        <div class="card__body form"><div class="form-grid">
+          {% include "components/field.html" with field=form.full_name icon="user" %}
+          {% include "components/field.html" with field=form.cnic icon="key" %}
+          {% include "components/field.html" with field=form.mobile icon="smartphone" %}
+          {% include "components/field.html" with field=form.email icon="mail" %}
+          {% include "components/field.html" with field=form.consent span=2 %}
+        </div></div></section>
+
+      <section class="card"><div class="card__head"><div class="card__title"><span class="chip">3</span> Payment & handover</div></div>
+        <div class="card__body form">
+          <div class="form-grid">
+            {% include "components/field.html" with field=form.selling_price icon="wallet" %}
+            <div class="field"><span class="field__label">Payment method</span>
+              <div class="options" style="grid-template-columns:1fr 1fr">{% for c in form.payment_method %}<label class="option" style="padding:10px 12px">{{ c.tag }}<span class="option__title">{{ c.choice_label }}</span></label>{% endfor %}</div></div>
+            <div class="span-2" data-show-when="payment_method=bank_transfer">{% include "components/field.html" with field=form.payment_reference %}</div>
+          </div>
+          <div class="field"><span class="field__label">How does the customer receive the product?</span>
+            <div class="options">{% for c in form.fulfilment %}<label class="option">{{ c.tag }}<span class="option__icon">{% if c.data.value == 'delivery' %}{% icon "truck" %}{% else %}{% icon "store" %}{% endif %}</span>
+              <span><span class="option__title" style="display:block">{{ c.choice_label }}</span><span class="option__sub">{% if c.data.value == 'delivery' %}Warranty starts when the customer confirms handover with an OTP{% else %}Customer takes it now; warranty starts today{% endif %}</span></span></label>{% endfor %}</div></div>
+          <div data-show-when="fulfilment=delivery" class="form">
+            <div class="form-grid">
+              {% include "components/field.html" with field=form.delivery_address span=2 %}
+              {% include "components/field.html" with field=form.map_link span=2 icon="map-pin" %}
+              {% include "components/field.html" with field=form.delivery_contact %}
+              <div></div>
+              {% include "components/field.html" with field=form.new_contact_name %}
+              {% include "components/field.html" with field=form.new_contact_mobile %}
+            </div>
+            <div class="alert alert--info">{% icon "info" %}<div>The delivery person receives a private link by SMS. It never contains the customer's CNIC. The customer's OTP proves the handover.</div></div>
+          </div>
+        </div></section>
+    </div>
+    <aside class="summary stack">
+      <section class="card"><div class="card__head"><div class="card__title">{% icon "shield" 18 %} What happens on save</div></div>
+        <div class="card__body"><ul class="timeline">
+          <li><span class="timeline__dot"></span><div class="timeline__title">Stock reduced by 1</div><div class="timeline__meta">Locked so two sales can't take the last unit</div></li>
+          <li><span class="timeline__dot"></span><div class="timeline__title">Unique 12-digit ID issued</div><div class="timeline__meta">Random, checked unique by the database</div></li>
+          <li><span class="timeline__dot"></span><div class="timeline__title">Warranty registered</div><div class="timeline__meta">Manufacturer's terms are snapshotted</div></li>
+          <li><span class="timeline__dot"></span><div class="timeline__title">QR sticker & card ready</div><div class="timeline__meta">PDF and PNG, printable any time</div></li>
+        </ul></div>
+        <div class="card__foot"><button class="btn btn--primary btn--lg btn--block" type="submit" data-requires-product>{% icon "check" 18 %} Register sale</button></div>
+      </section>
+      <p class="xs muted center">Submitting twice never creates a second sale.</p>
+    </aside>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/pos.js' %}" defer></script>{% endblock %}

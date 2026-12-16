@@ -1,0 +1,31 @@
+{% extends "layouts/site.html" %}
+{% comment %}Setup guide linked from the footer and the help menu.{% endcomment %}
+{% block title %}Setup guide{% endblock %}
+{% block site_content %}
+<section class="page-hero"><div class="container">
+  <div class="section__kicker">Support</div>
+  <h1>Setup guide</h1>
+  <p>The steps a manufacturer and a retailer follow to start registering sales, delivering with proof and handling warranty claims.</p>
+</div></section>
+<div class="container"><article class="prose">
+  <h2>For manufacturers</h2>
+  <ol>
+    <li><a href="{% url 'accounts:register' 'manufacturer' %}">Register your business</a> and confirm your email address. The ClaimBridge platform team then activates the account.</li>
+    <li>Add your products. Each model has a SKU (for example NOV-FAN-01), a category and standard warranty terms.</li>
+    <li>Approve retailers who request a connection under <strong>Retailer requests</strong>. Only approved partners can receive stock or sell your products.</li>
+    <li>Allocate stock to each partner under <strong>Stock allocation</strong>. Every change is recorded in <strong>Stock movements</strong>.</li>
+    <li>Review warranty claims as they arrive. You see the sale and delivery history, never the customer’s CNIC, phone, email or address.</li>
+  </ol>
+  <h2>For retailers</h2>
+  <ol>
+    <li><a href="{% url 'accounts:register' 'retailer' %}">Register your store</a> and confirm your email address.</li>
+    <li>Open <strong>Manufacturers</strong>, find the brands you sell and request a connection.</li>
+    <li>Under <strong>Integrations</strong>, connect your Veevo Tech SMS account and SMTP email, then send a test message.</li>
+    <li>Add the people who deliver for you under <strong>Delivery contacts</strong>.</li>
+    <li>Use <strong>Point of sale</strong> to register each sale. ClaimBridge issues a 12-digit product ID and prints the warranty card and QR sticker.</li>
+    <li>For home delivery, send the private delivery link. The customer’s one-time code confirms the handover and activates the warranty.</li>
+  </ol>
+  <h2>For customers</h2>
+  <p>Scan the QR sticker or <a href="{% url 'portal:lookup' %}">enter the product ID</a>. To see private warranty details, verify the CNIC used at purchase and a one-time code sent to your phone or email.</p>
+</article></div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "layouts/onboarding.html" %}
+{% load ui %}
+{% comment %}
+  Register step 2 (Figma frames "Auth / Register · Manufacturer" and "· Retailer").
+  One form, three sections: Account, Business (or Store) profile and, for
+  manufacturers, Warranty support. The right column explains what happens next.
+{% endcomment %}
+{% block title %}Register as {{ role_label|lower }}{% endblock %}
+{% block onboarding_right %}<a class="strong" href="{% url 'accounts:register_choice' %}">{% icon "chevron-left" 16 %} Change role</a>{% endblock %}
+{% block onboarding_content %}
+<div class="register">
+  <form method="post" enctype="multipart/form-data" class="card register__card" novalidate>
+    {% csrf_token %}
+    <span class="badge badge--teal"><span class="badge__dot"></span>{{ role_label }} account</span>
+    <h1 class="mt-3" id="register-title">Register your {% if role == "retailer" %}store{% else %}business{% endif %}</h1>
+    <p class="secondary mt-2">{% if role == "retailer" %}Your store name and logo appear on the warranty cards you print.{% else %}Your business details appear on warranty cards and support pages.{% endif %}</p>
+    {% include "components/form_errors.html" %}
+
+    <section class="register__section">
+      <h3 class="register__title">Account</h3>
+      <p class="register__sub">Used to sign in. One owner login per business.</p>
+      <div class="form-grid">
+        {% include "components/field.html" with field=form.business_name %}
+        {% include "components/field.html" with field=form.email icon="mail" %}
+        {% include "components/field.html" with field=form.password1 %}
+        {% include "components/field.html" with field=form.password2 %}
+      </div>
+    </section>
+
+    <section class="register__section">
+      <h3 class="register__title">{% if role == "retailer" %}Store profile{% else %}Business profile{% endif %}</h3>
+      <div class="form-grid">
+        {% if role == "retailer" %}{% include "components/field.html" with field=form.store_name %}{% endif %}
+        {% include "components/field.html" with field=form.phone icon="phone" %}
+        {% if role != "retailer" %}{% include "components/field.html" with field=form.city %}{% endif %}
+        <div class="field{% if form.logo.errors %} field--error{% endif %}">
+          <span class="field__label">{{ form.logo.label }}<span class="optional">Optional</span></span>
+          <div class="upload upload--sm">
+            <img id="logo-preview" class="upload__thumb" hidden alt="">
+            <span class="upload__thumb upload__thumb--empty" data-preview-placeholder="logo-preview">{% icon "image" 20 %}</span>
+            <div class="flex-1"><div class="strong small" id="logo-file">No logo chosen</div><div class="xs secondary">PNG, JPG or WEBP, square, up to 5 MB</div></div>
+            <label class="btn btn--ghost btn--sm">Upload<input type="file" name="logo" accept="image/jpeg,image/png,image/webp" data-preview="logo-preview" data-filename="#logo-file" class="sr-only"></label>
+          </div>
+          {% for e in form.logo.errors %}<span class="field__error">{% icon "alert" 14 %} {{ e }}</span>{% endfor %}
+        </div>
+        {% include "components/field.html" with field=form.address %}
+        {% if role == "retailer" %}{% include "components/field.html" with field=form.city %}{% endif %}
+      </div>
+    </section>
+
+    {% if role != "retailer" %}
+    <section class="register__section">
+      <h3 class="register__title">Warranty support</h3>
+      <p class="register__sub">Printed on every warranty card for your products.</p>
+      <div class="form-grid">
+        {% include "components/field.html" with field=form.support_email icon="mail" %}
+        {% include "components/field.html" with field=form.support_phone icon="phone" %}
+      </div>
+    </section>
+    {% endif %}
+
+    <div class="register__foot">
+      {% include "components/field.html" with field=form.accept_terms %}
+      <div class="form-actions">
+        <a class="btn btn--secondary" href="{% url 'accounts:register_choice' %}">Cancel</a>
+        <button class="btn btn--primary" type="submit">Create {{ role_label|lower }} account</button>
+      </div>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <section class="card card__body">
+      <div class="card__title">What happens next</div>
+      <ol class="next-steps">
+        <li><span>1</span>Confirm your email address, then ClaimBridge activates your business (usually within one working day).</li>
+        {% if role == "retailer" %}
+          <li><span>2</span>Find manufacturers and send connection requests.</li>
+          <li><span>3</span>Connect Veevo Tech SMS and SMTP email, then start selling.</li>
+        {% else %}
+          <li><span>2</span>Add product models with SKU, warranty months and coverage terms.</li>
+          <li><span>3</span>Approve retailer requests and allocate stock.</li>
+        {% endif %}
+      </ol>
+    </section>
+    <div class="alert alert--teal">{% icon "lock" 20 %}<div>Passwords are hashed. Integration secrets you add later are encrypted at rest and never shown again.</div></div>
+  </aside>
+</div>
+{% endblock %}

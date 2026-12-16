@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Sales{% endblock %}
+{% block page_title %}Sales{% endblock %}
+{% block page_subtitle %}{% if is_manufacturer %}Every unit of your products sold by retail partners, with its warranty status.{% else %}Every unit you registered. Reprint stickers and cards any time; the ID never changes.{% endif %}{% endblock %}
+{% block page_actions %}{% if is_retailer %}<a class="btn btn--secondary" href="{% url 'sales:customer_list' %}">{% icon "users" 18 %} Customers</a><a class="btn btn--primary" href="{% url 'sales:pos' %}">{% icon "plus" 18 %} New sale</a>{% endif %}{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="toolbar" method="get" data-autosubmit>
+    <label class="input-icon">{% icon "search" 18 %}<input class="input input--sm" type="search" name="q" value="{{ q }}" placeholder="Unit ID, SKU, product, customer…" data-live-search></label>
+    <select class="select input--sm" name="partner" style="width:auto" aria-label="Partner"><option value="">{% if is_manufacturer %}All retailers{% else %}All manufacturers{% endif %}</option>{% for p in partners %}<option value="{{ p.pk }}" {% if partner == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+    <select class="select input--sm" name="fulfilment" style="width:auto" aria-label="Handover"><option value="">Pickup & delivery</option><option value="pickup" {% if fulfilment == 'pickup' %}selected{% endif %}>Store pickup</option><option value="delivery" {% if fulfilment == 'delivery' %}selected{% endif %}>Home delivery</option></select>
+    <select class="select input--sm" name="warranty" style="width:auto" aria-label="Warranty"><option value="">Any warranty status</option><option value="active" {% if warranty == 'active' %}selected{% endif %}>Active</option><option value="pending" {% if warranty == 'pending' %}selected{% endif %}>Pending</option><option value="expired" {% if warranty == 'expired' %}selected{% endif %}>Expired</option></select>
+    {% if q or partner or fulfilment or warranty %}<a class="btn btn--ghost btn--sm" href="{% url 'sales:list' %}">Clear</a>{% endif %}
+  </form>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Unit ID</th><th>Product</th><th>{% if is_manufacturer %}Retailer{% else %}Manufacturer{% endif %}</th><th>Customer</th>{% if is_retailer %}<th class="num">Price</th>{% endif %}<th>Handover</th><th>Warranty</th><th>Date</th></tr></thead>
+    <tbody>{% for s in page_obj %}
+      <tr data-href="{% url 'sales:detail' s.pk %}">
+        <td><span class="unit-id">{{ s.unit_id|unit_id }}</span><div class="cell-sub">{{ s.reference }}</div></td>
+        <td><div class="cell-main">{{ s.product.name }}</div><span class="sku">{{ s.product.sku }}</span></td>
+        <td>{% if is_manufacturer %}{{ s.retailer.name }}{% else %}{{ s.product.manufacturer.name }}{% endif %}</td>
+        <td>{{ s.customer.full_name }}</td>
+        {% if is_retailer %}<td class="num">{{ s.selling_price|pkr }}</td>{% endif %}
+        <td>{% status_badge s.fulfilment s.get_fulfilment_display %}</td>
+        <td>{% status_badge s.warranty.status %}</td>
+        <td class="nowrap">{{ s.created_at|date:"j M Y" }}<div class="cell-sub">{{ s.created_at|date:"H:i" }}</div></td>
+      </tr>{% endfor %}</tbody></table></div>
+  {% include "components/pagination.html" %}
+  {% elif q or partner or fulfilment or warranty %}
+    {% include "components/empty.html" with title="No sales match" text="Try a different search or clear the filters." icon="search" %}
+  {% elif is_retailer %}
+    {% url 'sales:pos' as pos_url %}{% include "components/empty.html" with title="No sales yet" text="Register your first sale to issue a unique product ID, QR sticker and warranty card." action_url=pos_url action_label="New sale" %}
+  {% else %}
+    {% include "components/empty.html" with title="No sales yet" text="When your retail partners sell your products, each unit and its warranty appear here." %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Inventory{% endblock %}
+{% block page_title %}Inventory{% endblock %}
+{% block page_subtitle %}Units allocated to your store by connected manufacturers. Each sale reduces available stock by one.{% endblock %}
+{% block page_actions %}<a class="btn btn--primary" href="{% url 'sales:pos' %}">{% icon "cart" 18 %} New sale</a>{% endblock %}
+{% block content %}
+<section class="stats">
+  <div class="stat"><div class="stat__top"><span class="stat__label">Allocated</span><span class="stat__icon">{% icon "archive" 18 %}</span></div><div class="stat__value">{{ totals.allocated|default:0 }}</div></div>
+  <div class="stat"><div class="stat__top"><span class="stat__label">Sold</span><span class="stat__icon stat__icon--blue">{% icon "receipt" 18 %}</span></div><div class="stat__value">{{ totals.sold|default:0 }}</div></div>
+  <div class="stat"><div class="stat__top"><span class="stat__label">Available to sell</span><span class="stat__icon stat__icon--navy">{% icon "package" 18 %}</span></div><div class="stat__value">{{ totals.available|default:0 }}</div></div>
+</section>
+<section class="card">
+  <form class="toolbar" method="get" data-autosubmit>
+    <label class="input-icon">{% icon "search" 18 %}<input class="input input--sm" type="search" name="q" value="{{ q }}" placeholder="Search product, model or SKU" data-live-search></label>
+    <select class="select input--sm" name="manufacturer" style="width:auto" aria-label="Manufacturer"><option value="">All manufacturers</option>{% for m in manufacturers %}<option value="{{ m.pk }}" {% if manufacturer == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select>
+    <select class="select input--sm" name="availability" style="width:auto" aria-label="Availability"><option value="">Any availability</option><option value="in" {% if availability == 'in' %}selected{% endif %}>In stock</option><option value="out" {% if availability == 'out' %}selected{% endif %}>Out of stock</option></select>
+  </form>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>SKU</th><th>Manufacturer</th><th class="num">Warranty</th><th class="num">Allocated</th><th class="num">Sold</th><th class="num">Available</th><th></th></tr></thead><tbody>
+    {% for s in page_obj %}<tr>
+      <td><div class="cell-media">{% include "components/product_thumb.html" with product=s.product %}<div><div class="cell-main">{{ s.product.name }}</div><div class="cell-sub">{{ s.product.model_name }}</div></div></div></td>
+      <td><span class="sku">{{ s.product.sku }}</span></td><td>{{ s.product.manufacturer.name }}</td><td class="num">{{ s.product.warranty_months }} mo</td>
+      <td class="num">{{ s.allocated }}</td><td class="num">{{ s.sold }}</td><td class="num strong {% if s.available == 0 %}text-red{% endif %}">{{ s.available }}</td>
+      <td class="right">{% if s.can_sell %}<a class="btn btn--soft btn--sm" href="{% url 'sales:pos' %}?manufacturer={{ s.product.manufacturer_id }}&sku={{ s.product.sku }}">Sell</a>{% elif s.available == 0 %}{% status_badge "cancelled" "Out of stock" %}{% else %}{% status_badge "revoked" "Not sellable" %}{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% include "components/pagination.html" %}
+  {% else %}
+    {% url 'accounts:discover' as d_url %}{% include "components/empty.html" with title="No stock yet" text="Once a connected manufacturer allocates units to your store, they appear here." action_url=d_url action_label="Find manufacturers" action_icon="search" %}
+  {% endif %}
+</section>
+{% endblock %}

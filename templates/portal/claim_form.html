@@ -1,0 +1,22 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block title %}Submit a claim{% endblock %}
+{% block portal_content %}
+<a href="{% url 'portal:warranty' sale.unit_id %}" class="small">{% icon "arrow-left" 16 %} My warranty</a>
+{% if open_claim %}
+<section class="card status-hero"><div class="status-hero__icon status-hero__icon--warn">{% icon "clipboard" 30 %}</div>
+  <h2>You already have an open claim</h2><p class="secondary mt-2">{{ open_claim.reference }} is {{ open_claim.get_status_display|lower }}. You can submit a new claim once it is resolved.</p>
+  <a class="btn btn--primary mt-4" href="{% url 'portal:warranty' sale.unit_id %}">Track my claim</a></section>
+{% elif not w.is_active %}
+<section class="card status-hero"><div class="status-hero__icon status-hero__icon--error">{% icon "info" 30 %}</div>
+  <h2>Claims are not available</h2><p class="secondary mt-2">{% if w.status == 'pending' %}Your warranty starts after delivery is confirmed.{% else %}This warranty has expired.{% endif %}</p></section>
+{% else %}
+<section class="card"><form method="post" enctype="multipart/form-data" class="card__body form" novalidate>{% csrf_token %}
+  <div><h2>Submit a warranty claim</h2><p class="small muted mt-1">{{ w.product_name }} · <span class="unit-id">{{ sale.unit_id|unit_id }}</span>. {{ sale.product.manufacturer.name }} reviews claims and updates the status here.</p></div>
+  {% include "components/form_errors.html" %}
+  {% include "components/field.html" with field=form.issue_description %}
+  {% include "components/field.html" with field=form.attachment %}
+  <button class="btn btn--primary btn--lg btn--block">{% icon "send" 18 %} Submit claim</button>
+</form></section>
+{% endif %}
+{% endblock %}

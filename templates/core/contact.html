@@ -1,0 +1,25 @@
+{% extends "layouts/site.html" %}
+{% load ui %}
+{% comment %}Contact page linked from the footer and the help menu.{% endcomment %}
+{% block title %}Contact{% endblock %}
+{% block site_content %}
+<section class="page-hero"><div class="container">
+  <div class="section__kicker">Support</div>
+  <h1>Contact</h1>
+  <p>Who to contact depends on what you need.</p>
+</div></section>
+<div class="container"><article class="prose">
+  <div class="grid grid--2">
+    <div class="card card__body">
+      <span class="features__icon">{% icon "shield-check" 20 %}</span>
+      <h3 class="mt-3">Warranty or delivery questions</h3>
+      <p class="mt-2">Contact the store that sold your product. Their support phone and email are shown when you <a href="{% url 'portal:lookup' %}">check your product ID</a>.</p>
+    </div>
+    <div class="card card__body">
+      <span class="features__icon">{% icon "building" 20 %}</span>
+      <h3 class="mt-3">Business accounts</h3>
+      <p class="mt-2">For account activation or setup help, email the ClaimBridge platform team at <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+    </div>
+  </div>
+</article></div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "layouts/onboarding.html" %}
+{% load ui static %}
+{% comment %}
+  Register step 1 (Figma frame "Auth / Register · Choose role"): two photo
+  option cards. They are radio buttons in a GET form; app.js updates the
+  "Continue as ..." button label when the choice changes.
+{% endcomment %}
+{% block title %}Register your business{% endblock %}
+{% block onboarding_right %}<span class="secondary">Already registered?</span> <a class="strong" href="{% url 'accounts:login' %}">Log in</a>{% endblock %}
+{% block onboarding_content %}
+<div class="onboarding__intro">
+  <h1>Register your business</h1>
+  <p>Choose the role this business will use. In this release each business registers under one role, with one owner login.</p>
+</div>
+<form method="get" action="{% url 'accounts:register_choice' %}" class="role-choice">
+  <div class="role-choice__grid">
+    <label class="role-card">
+      <input type="radio" name="role" value="manufacturer" checked data-role-label="Continue as manufacturer">
+      <img src="{% static 'img/photos/factory-line.webp' %}" alt="">
+      <span class="role-card__body">
+        <span class="role-card__head"><span class="features__icon">{% icon "factory" 20 %}</span><span class="role-card__title">Manufacturer</span><span class="role-card__radio"></span></span>
+        <span class="role-card__text">You make appliances and supply them to retail partners.</span>
+        <span class="role-card__list">
+          <span>{% icon "check" 16 %} Publish product models with SKU and warranty terms</span>
+          <span>{% icon "check" 16 %} Approve retailers and allocate stock</span>
+          <span>{% icon "check" 16 %} Review sales, deliveries and warranty claims</span>
+        </span>
+      </span>
+    </label>
+    <label class="role-card">
+      <input type="radio" name="role" value="retailer" data-role-label="Continue as retailer">
+      <img src="{% static 'img/photos/store-counter-handover.webp' %}" alt="">
+      <span class="role-card__body">
+        <span class="role-card__head"><span class="features__icon">{% icon "store" 20 %}</span><span class="role-card__title">Retailer</span><span class="role-card__radio"></span></span>
+        <span class="role-card__text">You sell appliances to customers from your store.</span>
+        <span class="role-card__list">
+          <span>{% icon "check" 16 %} Connect with manufacturers and receive stock</span>
+          <span>{% icon "check" 16 %} Register sales and print warranty cards</span>
+          <span>{% icon "check" 16 %} Arrange OTP-verified home deliveries</span>
+        </span>
+      </span>
+    </label>
+  </div>
+  <button class="btn btn--primary btn--lg role-choice__submit" type="submit" data-role-submit>Continue as manufacturer</button>
+  <p class="center small muted mt-4">Customers don't need an account. They scan the QR sticker or <a href="{% url 'portal:lookup' %}">check a product ID</a>.</p>
+</form>
+{% endblock %}

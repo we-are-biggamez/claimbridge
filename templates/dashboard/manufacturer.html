@@ -1,0 +1,81 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% comment %}
+  Manufacturer overview (Figma frame "Manufacturer / Overview"): five stat
+  cards, partner stock by SKU, "Needs attention", recent activity and recent sales.
+  Every number comes from dashboard/services.py (real database queries).
+{% endcomment %}
+{% block title %}Overview{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block page_subtitle %}{{ current_org.name }} network · as of {{ now|date:"j M Y, H:i" }} PKT{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'catalog:allocate' %}">{% icon "layers" 18 %} Allocate stock</a><a class="btn btn--primary" href="{% url 'catalog:product_create' %}">Add product</a>{% endblock %}
+{% block content %}
+<section class="stats">
+  <a class="stat" href="{% url 'accounts:partner_list' %}?tab=approved"><div class="stat__top"><span class="stat__label">Connected retailers</span><span class="stat__icon">{% icon "users" 18 %}</span></div><div class="stat__value">{{ stats.retailers }}</div><span class="stat__meta">{% if stats.pending_requests %}{{ stats.pending_requests }} request{{ stats.pending_requests|pluralize }} awaiting review{% else %}No requests waiting{% endif %}</span></a>
+  <a class="stat" href="{% url 'catalog:inventory' %}"><div class="stat__top"><span class="stat__label">Units available at partners</span><span class="stat__icon">{% icon "layers" 18 %}</span></div><div class="stat__value">{{ stats.available }}</div><span class="stat__meta">{{ stats.allocated }} allocated · {{ stats.sold }} sold</span></a>
+  <a class="stat" href="{% url 'sales:list' %}"><div class="stat__top"><span class="stat__label">Recorded sales</span><span class="stat__icon">{% icon "receipt" 18 %}</span></div><div class="stat__value">{{ stats.sales_total }}</div><span class="stat__meta">{{ stats.pending_deliveries }} deliver{{ stats.pending_deliveries|pluralize:"y,ies" }} pending</span></a>
+  <a class="stat" href="{% url 'sales:list' %}?warranty=active"><div class="stat__top"><span class="stat__label">Active warranties</span><span class="stat__icon">{% icon "shield-check" 18 %}</span></div><div class="stat__value">{{ stats.active_warranties }}</div><span class="stat__meta">Activated on delivery</span></a>
+  <a class="stat" href="{% url 'warranties:claim_list' %}?status=open"><div class="stat__top"><span class="stat__label">Open claims</span><span class="stat__icon">{% icon "wrench" 18 %}</span></div><div class="stat__value">{{ stats.open_claims }}</div><span class="stat__meta">{{ stats.in_review }} in review</span></a>
+</section>
+
+<div class="grid grid--main-side">
+  <section class="card">
+    <div class="card__head"><div><div class="card__title">Partner stock by SKU</div><div class="card__sub">Which retailer holds which products. Each retailer’s stock is independent.</div></div>
+      <a class="btn btn--ghost btn--sm" href="{% url 'accounts:partner_list' %}?tab=approved">View all partners</a></div>
+    {% if stock_rows %}<div class="table-wrap"><table class="table">
+      <thead><tr><th>Retailer</th><th>Product</th><th class="num">Allocated</th><th class="num">Sold</th><th class="num">Available</th></tr></thead>
+      <tbody>{% for s in stock_rows %}
+        <tr data-href="{% url 'catalog:product_detail' s.product_id %}"><td>{{ s.retailer.name }}</td>
+          <td><div class="cell-media">{% include "components/product_thumb.html" with product=s.product %}<div><div class="cell-main">{{ s.product.name }}</div><div class="cell-sub">{{ s.product.sku }}</div></div></div></td>
+          <td class="num">{{ s.allocated }}</td><td class="num">{{ s.sold }}</td><td class="num">{{ s.available }}</td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}{% url 'catalog:allocate' as u %}{% include "components/empty.html" with title="No stock allocated yet" text="Allocate units to an approved retailer to see live stock here." action_url=u action_label="Allocate stock" %}{% endif %}
+  </section>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card__body">
+        <div class="card__title mb-4">Needs attention</div>
+        {% if pending_requests or open_claims %}<div class="stack stack--sm">
+          {% for p in pending_requests %}
+            <div class="attention"><span class="attention__icon">{% icon "inbox" 18 %}</span>
+              <div class="flex-1"><div class="strong small">Connection request</div><div class="xs secondary">{{ p.retailer.name }} wants to sell your products.</div></div>
+              <a class="btn btn--secondary btn--sm" href="{% url 'accounts:partner_detail' p.pk %}">Review</a></div>
+          {% endfor %}
+          {% for c in open_claims %}
+            <div class="attention"><span class="attention__icon">{% icon "wrench" 18 %}</span>
+              <div class="flex-1"><div class="strong small">Warranty claim {{ c.reference }}</div><div class="xs secondary">{{ c.warranty.product_name }} · {{ c.warranty.sale.grouped_unit_id }} · {{ c.get_status_display }}</div></div>
+              <a class="btn btn--secondary btn--sm" href="{% url 'warranties:claim_detail' c.pk %}">Open</a></div>
+          {% endfor %}
+        </div>{% else %}<p class="small muted">Nothing needs your attention right now.</p>{% endif %}
+      </div>
+    </section>
+    <section class="card">
+      <div class="card__body">
+        <div class="card__title mb-4">Recent activity</div>
+        {% if activity %}<ul class="timeline">
+          {% for e in activity %}<li><span class="timeline__dot timeline__dot--{{ e.dot }}"></span>
+            <a class="timeline__title" href="{{ e.url }}" style="color:inherit">{{ e.title }}</a>
+            <div class="timeline__meta">{{ e.at|date:"j M Y, H:i" }} · {{ e.who }}</div></li>{% endfor %}
+        </ul>{% else %}<p class="small muted">Activity appears here as partners sell and deliver your products.</p>{% endif %}
+      </div>
+    </section>
+  </aside>
+</div>
+
+<section class="card mt-6">
+  <div class="card__head"><div><div class="card__title">Recent sales</div><div class="card__sub">Customer details are visible to the selling retailer only.</div></div>
+    <div class="row"><a class="btn btn--ghost btn--sm" href="{% url 'dashboard:reports' %}">Reports</a><a class="btn btn--ghost btn--sm" href="{% url 'sales:list' %}">View all</a></div></div>
+  {% if recent_sales %}<div class="table-wrap"><table class="table">
+    <thead><tr><th>Product ID</th><th>Product</th><th>Retailer</th><th>Sold on</th><th>Delivery</th><th>Warranty</th></tr></thead>
+    <tbody>{% for s in recent_sales %}{% with d=s.current_delivery %}
+      <tr data-href="{% url 'sales:detail' s.pk %}"><td class="unit-id">{{ s.unit_id|unit_id }}</td>
+        <td><div class="cell-main">{{ s.product.name }}</div><div class="cell-sub">{{ s.product.sku }}</div></td>
+        <td><div class="cell-main">{{ s.retailer.name }}</div><div class="cell-sub">{{ s.get_fulfilment_display }}</div></td>
+        <td class="nowrap">{{ s.created_at|date:"j M Y" }}</td>
+        <td>{% if d %}{% status_badge d.status %}{% else %}<span class="badge badge--gray"><span class="badge__dot"></span>Collected</span>{% endif %}</td>
+        <td>{% status_badge s.warranty.status %}</td></tr>
+    {% endwith %}{% endfor %}</tbody></table></div>
+  {% else %}{% include "components/empty.html" with title="No sales yet" text="Sales registered by your partners appear here instantly." %}{% endif %}
+</section>
+{% endblock %}

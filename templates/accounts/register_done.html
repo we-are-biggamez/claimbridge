@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+  Shown after registration and after the email link is opened
+  (Figma frame "Auth / Registration submitted"): the business waits for
+  activation by the ClaimBridge platform team.
+{% endcomment %}
+{% block title %}Registration received{% endblock %}
+{% block body_class %}onboarding{% endblock %}
+{% block body %}
+<main class="center-screen" id="main">
+  <section class="card status-card fade-in">
+    <div class="status-card__icon">{% icon "clock" 28 %}</div>
+    <h1>Registration received</h1>
+    <p class="secondary">{{ business|default:"Your business" }} is pending activation by the ClaimBridge platform team. We’ll email {{ email|default:"you" }} as soon as your business is active.</p>
+    <span class="badge badge--amber"><span class="badge__dot"></span>Pending activation</span>
+    {% if verified %}
+      <div class="alert alert--success left">{% icon "check-circle" 20 %}<div><div class="alert__title">Email address confirmed</div>You can log in as soon as the business is activated.</div></div>
+    {% else %}
+      <div class="alert alert--info left">{% icon "mail" 20 %}<div><div class="alert__title">Confirm your email address</div>We sent a verification link{% if email %} to {{ email }}{% endif %}.{% if debug %} In local development the email is printed in the terminal running <code>manage.py runserver</code>.{% endif %}</div></div>
+      <form method="post" action="{% url 'accounts:resend_verification' %}" class="row row--wrap w-full">{% csrf_token %}
+        <label class="sr-only" for="resend-email">Email</label>
+        <input class="input flex-1" id="resend-email" type="email" name="email" value="{{ email|default:'' }}" required placeholder="you@company.pk">
+        <button class="btn btn--secondary">{% icon "refresh" 18 %} Resend link</button>
+      </form>
+    {% endif %}
+    <a class="btn btn--secondary" href="{% url 'core:landing' %}">Back to home</a>
+  </section>
+</main>
+{% endblock %}

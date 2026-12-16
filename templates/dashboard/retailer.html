@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Overview{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block page_subtitle %}{{ current_org.name }}{% if current_org.city %}, {{ current_org.city }}{% endif %} · as of {{ now|date:"j M Y, H:i" }} PKT{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'warranties:search' %}">{% icon "shield-check" 18 %} Find a warranty</a><a class="btn btn--primary" href="{% url 'sales:pos' %}">{% icon "scan" 18 %} New sale</a>{% endblock %}
+{% block content %}
+{% if not stats.manufacturers %}
+<div class="alert alert--teal mb-6">{% icon "info" %}<div><div class="alert__title">Get started in three steps</div>1. <a href="{% url 'accounts:discover' %}">Find manufacturers</a> and request a connection · 2. Wait for approval and stock allocation · 3. <a href="{% url 'integrations:settings' %}">Connect SMS & email</a> for deliveries.</div></div>
+{% endif %}
+<section class="stats">
+  <a class="stat" href="{% url 'catalog:stock' %}"><div class="stat__top"><span class="stat__label">Available stock</span><span class="stat__icon">{% icon "package" 18 %}</span></div><div class="stat__value">{{ stats.available }}</div><span class="stat__meta">across {{ stats.sku_count }} SKU{{ stats.sku_count|pluralize }} · {{ stats.manufacturers }} manufacturer{{ stats.manufacturers|pluralize }}</span></a>
+  <a class="stat" href="{% url 'sales:list' %}"><div class="stat__top"><span class="stat__label">Sales this month</span><span class="stat__icon">{% icon "receipt" 18 %}</span></div><div class="stat__value">{{ stats.sales_month }}</div><span class="stat__meta">{{ stats.revenue_month|pkr }} · {{ stats.sales_total }} all time</span></a>
+  <a class="stat" href="{% url 'deliveries:list' %}"><div class="stat__top"><span class="stat__label">Open deliveries</span><span class="stat__icon">{% icon "truck" 18 %}</span></div><div class="stat__value">{{ stats.pending_deliveries }}</div><span class="stat__meta">pending or assigned</span></a>
+  <a class="stat" href="{% url 'sales:list' %}?warranty=active"><div class="stat__top"><span class="stat__label">Active warranties</span><span class="stat__icon">{% icon "shield-check" 18 %}</span></div><div class="stat__value">{{ stats.active_warranties }}</div><span class="stat__meta">{{ stats.open_claims }} open claim{{ stats.open_claims|pluralize }}</span></a>
+  <a class="stat" href="{% url 'sales:customer_list' %}"><div class="stat__top"><span class="stat__label">Customers</span><span class="stat__icon">{% icon "users" 18 %}</span></div><div class="stat__value">{{ stats.customers }}</div><span class="stat__meta">registered at your store</span></a>
+</section>
+<div class="grid grid--main-side">
+  <div class="stack">
+    <section class="card"><div class="card__head"><div><div class="card__title">Units sold</div><div class="card__sub">Last 6 months</div></div></div><div class="card__body">{% include "dashboard/_chart.html" %}</div></section>
+    <section class="card"><div class="card__head"><div class="card__title">Recent sales</div><a class="btn btn--ghost btn--sm" href="{% url 'sales:list' %}">View all</a></div>
+      {% if recent_sales %}<div class="table-wrap"><table class="table"><thead><tr><th>Product ID</th><th>Product</th><th>Customer</th><th class="num">Price</th><th>Warranty</th><th>Date</th></tr></thead><tbody>
+        {% for s in recent_sales %}<tr data-href="{% url 'sales:detail' s.pk %}"><td class="unit-id">{{ s.unit_id|unit_id }}</td><td>{{ s.product.name }}</td><td>{{ s.customer.full_name }}</td><td class="num">{{ s.selling_price|pkr }}</td><td>{% status_badge s.warranty.status %}</td><td class="nowrap">{{ s.created_at|date:"j M, H:i" }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}{% url 'sales:pos' as u %}{% include "components/empty.html" with title="No sales yet" text="Register your first sale to issue a product ID, QR sticker and warranty card." action_url=u action_label="New sale" %}{% endif %}</section>
+  </div>
+  <aside class="stack">
+    <section class="card"><div class="card__head"><div class="card__title">Deliveries needing action</div></div>
+      <div class="card__body">{% if deliveries %}<div class="stack stack--sm">{% for d in deliveries %}
+        <a class="row" href="{% url 'deliveries:detail' d.pk %}" style="color:inherit"><div class="flex-1"><div class="strong small">{{ d.sale.product.name }}</div><div class="xs muted">{{ d.sale.customer.full_name }} · {{ d.contact.name|default:"not assigned" }}</div></div>{% status_badge d.status %}</a>{% endfor %}</div>
+      {% else %}<p class="small muted">All deliveries are complete.</p>{% endif %}</div></section>
+    <section class="card"><div class="card__head"><div class="card__title">Low stock</div><a class="btn btn--ghost btn--sm" href="{% url 'catalog:stock' %}">Inventory</a></div>
+      <div class="card__body">{% if low_stock %}<div class="stack stack--sm">{% for s in low_stock %}
+        <div class="row"><div class="flex-1"><div class="strong small">{{ s.product.name }}</div><div class="xs muted">{{ s.product.manufacturer.name }} · <span class="sku">{{ s.product.sku }}</span></div></div><span class="strong {% if s.available == 0 %}text-red{% else %}text-amber{% endif %}">{{ s.available }}</span></div>{% endfor %}</div>
+      {% else %}<p class="small muted">No SKU is running low.</p>{% endif %}</div></section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{% if is_manufacturer %}{{ p.retailer.name }}{% else %}{{ p.manufacturer.name }}{% endif %}{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb">{% if is_manufacturer %}<a href="{% url 'accounts:partner_list' %}">Retail partners</a>{% else %}<a href="{% url 'accounts:connection_list' %}">Connections</a>{% endif %} {% icon "chevron-right" 14 %} Details</div>{% endblock %}
+{% block page_title %}{% if is_manufacturer %}{{ p.retailer.name }}{% else %}{{ p.manufacturer.name }}{% endif %}{% endblock %}
+{% block page_subtitle %}Connection {{ p.get_status_display|lower }} · requested {{ p.requested_at|date:"j M Y" }}{% endblock %}
+{% block page_actions %}
+  {% if p.status == 'pending' and is_manufacturer %}
+    <form method="post" action="{% url 'accounts:partner_respond' p.pk %}" data-confirm="Reject this request?" data-confirm-variant="danger" data-confirm-label="Reject">{% csrf_token %}<input type="hidden" name="action" value="reject"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn--danger-soft">{% icon "x" 18 %} Reject</button></form>
+    <form method="post" action="{% url 'accounts:partner_respond' p.pk %}">{% csrf_token %}<input type="hidden" name="action" value="approve"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn--primary">{% icon "check" 18 %} Approve</button></form>
+  {% elif p.status == 'approved' %}
+    <button class="btn btn--danger-soft" data-modal-open="revoke-modal">{% icon "ban" 18 %} Revoke</button>
+    {% if is_manufacturer %}<a class="btn btn--primary" href="{% url 'catalog:allocate' %}?retailer={{ p.retailer.pk }}">{% icon "plus" 18 %} Allocate stock</a>
+    {% else %}<a class="btn btn--primary" href="{% url 'sales:pos' %}?manufacturer={{ p.manufacturer.pk }}">{% icon "cart" 18 %} Sell a product</a>{% endif %}
+  {% elif p.status == 'pending' and is_retailer %}
+    <form method="post" action="{% url 'accounts:connection_withdraw' p.pk %}" data-confirm="Withdraw this request?" data-confirm-variant="danger" data-confirm-label="Withdraw">{% csrf_token %}<button class="btn btn--secondary">Withdraw request</button></form>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid grid--main-side">
+  <div class="stack">
+    {% if p.status != 'approved' %}
+      <div class="alert {% if p.status == 'pending' %}alert--warning{% else %}alert--error{% endif %}">{% icon "info" %}<div>
+        <div class="alert__title">{% if p.status == 'pending' %}Awaiting manufacturer approval{% elif p.status == 'revoked' %}Connection revoked{% else %}Request rejected{% endif %}</div>
+        {% if p.status == 'pending' %}No stock can be allocated and no sales can be registered until the request is approved.{% else %}New allocations and sales are blocked. Existing sales, deliveries and warranties remain valid.{% endif %}
+        {% if p.response_note %}<div class="mt-1">Note: “{{ p.response_note }}”</div>{% endif %}</div></div>
+    {% endif %}
+    <section class="stats" style="margin:0">
+      <div class="stat"><div class="stat__top"><span class="stat__label">Allocated</span><span class="stat__icon">{% icon "archive" 18 %}</span></div><div class="stat__value">{{ totals.allocated }}</div></div>
+      <div class="stat"><div class="stat__top"><span class="stat__label">Sold</span><span class="stat__icon stat__icon--blue">{% icon "receipt" 18 %}</span></div><div class="stat__value">{{ totals.sold }}</div></div>
+      <div class="stat"><div class="stat__top"><span class="stat__label">Available</span><span class="stat__icon stat__icon--navy">{% icon "package" 18 %}</span></div><div class="stat__value">{{ totals.available }}</div></div>
+    </section>
+    <section class="card">
+      <div class="card__head"><div class="card__title">Stock by SKU</div>{% if is_manufacturer %}<a class="btn btn--ghost btn--sm" href="{% url 'catalog:movements' %}?retailer={{ p.retailer.pk }}">{% icon "history" 16 %} Movement history</a>{% endif %}</div>
+      {% if stock %}
+      <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th class="num">Allocated</th><th class="num">Sold</th><th class="num">Available</th>{% if is_manufacturer %}<th></th>{% endif %}</tr></thead><tbody>
+        {% for s in stock %}<tr><td><div class="cell-media">{% include "components/product_thumb.html" with product=s.product %}<div><div class="cell-main">{{ s.product.name }}</div><span class="sku">{{ s.product.sku }}</span></div></div></td>
+          <td class="num">{{ s.allocated }}</td><td class="num">{{ s.sold }}</td><td class="num strong {% if s.available == 0 %}text-red{% endif %}">{{ s.available }}</td>
+          {% if is_manufacturer %}<td class="right"><a class="btn btn--ghost btn--sm" href="{% url 'catalog:adjust' s.pk %}">Adjust</a></td>{% endif %}</tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}{% include "components/empty.html" with title="No stock allocated yet" text="Allocations to this partner will appear here, grouped by SKU." %}{% endif %}
+    </section>
+    {% if products %}
+    <section class="card"><div class="card__head"><div><div class="card__title">Catalog from {{ p.manufacturer.name }}</div><div class="card__sub">Products this manufacturer offers. Ask them to allocate stock you want to sell.</div></div></div>
+      <div class="card__body"><div class="product-grid">{% for prod in products %}
+        <div class="card product-card"><div class="product-card__img">{% if prod.image %}<img src="{{ prod.image.url }}" alt="">{% else %}{% icon "package" 40 %}{% endif %}</div>
+          <div class="product-card__body"><div class="strong">{{ prod.name }}</div><div class="small muted">{{ prod.model_name }}</div>
+            <div class="product-card__foot"><span class="sku">{{ prod.sku }}</span><span>{{ prod.warranty_months }} mo warranty</span></div></div></div>{% endfor %}</div></div></section>
+    {% endif %}
+    <section class="card">
+      <div class="card__head"><div class="card__title">Recent sales</div><a class="btn btn--ghost btn--sm" href="{% url 'sales:list' %}">All sales {% icon "arrow-right" 16 %}</a></div>
+      {% if sales %}<div class="table-wrap"><table class="table"><thead><tr><th>Unit ID</th><th>Product</th><th>Customer</th><th>Date</th></tr></thead><tbody>
+        {% for s in sales %}<tr data-href="{% url 'sales:detail' s.pk %}"><td class="unit-id">{{ s.unit_id|unit_id }}</td><td>{{ s.product.name }}</td><td>{{ s.customer.full_name }}</td><td>{{ s.created_at|date:"j M Y" }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}{% include "components/empty.html" with title="No sales yet" %}{% endif %}
+    </section>
+  </div>
+  <aside class="stack">
+    {% if is_manufacturer %}{% include "accounts/_org_card.html" with org=p.retailer %}{% else %}{% include "accounts/_org_card.html" with org=p.manufacturer %}{% endif %}
+    <section class="card"><div class="card__head"><div class="card__title">Connection history</div></div><div class="card__body">
+      <ul class="timeline">
+        <li><span class="timeline__dot"></span><div class="timeline__title">Request sent</div><div class="timeline__meta">{{ p.requested_at|date:"j M Y, H:i" }}</div>{% if p.message %}<div class="timeline__note">{{ p.message }}</div>{% endif %}</li>
+        {% if p.responded_at %}<li><span class="timeline__dot"></span><div class="timeline__title">{{ p.get_status_display }}</div><div class="timeline__meta">{{ p.responded_at|date:"j M Y, H:i" }}</div>{% if p.response_note %}<div class="timeline__note">{{ p.response_note }}</div>{% endif %}</li>
+        {% else %}<li><span class="timeline__dot timeline__dot--muted"></span><div class="timeline__title muted">Awaiting response</div></li>{% endif %}
+      </ul></div></section>
+  </aside>
+</div>
+<dialog class="modal" id="revoke-modal">
+  <form method="post" action="{% url 'accounts:partner_revoke' p.pk %}">{% csrf_token %}
+    <div class="modal__head"><div class="modal__icon modal__icon--danger">{% icon "ban" 22 %}</div><div><div class="modal__title">Revoke this connection?</div>
+      <p class="modal__text">Future allocations and sales are blocked immediately. Existing sales, deliveries and warranty records stay valid.</p></div></div>
+    <div class="modal__body"><div class="field"><label class="field__label" for="revoke-note">Reason <span class="optional">Optional</span></label><textarea id="revoke-note" name="note" rows="3"></textarea></div></div>
+    <div class="modal__foot"><button type="button" class="btn btn--secondary" data-modal-close>Cancel</button><button class="btn btn--danger">Revoke connection</button></div>
+  </form>
+</dialog>
+{% endblock %}

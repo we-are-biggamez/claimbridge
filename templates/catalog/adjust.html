@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Adjust stock{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'catalog:inventory' %}">Stock allocation</a> {% icon "chevron-right" 14 %} Adjust</div>{% endblock %}
+{% block page_title %}Adjust stock{% endblock %}
+{% block page_subtitle %}{{ stock.product.name }} at {{ stock.retailer.name }}{% endblock %}
+{% block content %}
+<div class="grid grid--main-side">
+  <section class="card">
+    <div class="card__body">
+      <div class="pos-product mb-6">{% include "components/product_thumb.html" with product=stock.product %}
+        <div class="flex-1"><div class="strong">{{ stock.product.name }}</div><div class="small muted"><span class="sku">{{ stock.product.sku }}</span> · {{ stock.retailer.name }}</div></div>
+        <div class="pos-product__stock"><strong>{{ stock.available }}</strong><span class="xs muted">available · {{ stock.allocated }} allocated · {{ stock.sold }} sold</span></div></div>
+      <form method="post" class="form" novalidate>{% csrf_token %}
+        <div class="options">{% for choice in form.direction %}<label class="option">{{ choice.tag }}<span class="option__icon">{% if choice.data.value == 'add' %}{% icon "plus" %}{% else %}{% icon "minus" %}{% endif %}</span><span><span class="option__title" style="display:block">{{ choice.choice_label }}</span><span class="option__sub">{% if choice.data.value == 'add' %}Extra units supplied{% else %}Damaged, returned or counted short{% endif %}</span></span></label>{% endfor %}</div>
+        <div class="form-grid">{% include "components/field.html" with field=form.quantity %}{% include "components/field.html" with field=form.reason %}</div>
+        <div class="form-actions"><a class="btn btn--secondary" href="{% url 'catalog:inventory' %}">Cancel</a><button class="btn btn--primary">Record adjustment</button></div>
+      </form>
+    </div>
+  </section>
+  <section class="card"><div class="card__head"><div class="card__title">{% icon "history" 18 %} History</div></div>
+    {% if history %}<div class="card__body"><ul class="timeline">{% for m in history %}<li><span class="timeline__dot"></span>
+      <div class="row row--between"><span class="timeline__title">{{ m.get_kind_display }} {{ m.quantity|stringformat:"+d" }}</span><span class="xs muted">→ {{ m.available_after }}</span></div>
+      <div class="timeline__meta">{{ m.created_at|date:"j M Y, H:i" }}{% if m.actor %} · {{ m.actor.full_name|default:m.actor.email }}{% endif %}</div>{% if m.reason %}<div class="timeline__note">{{ m.reason }}</div>{% endif %}</li>{% endfor %}</ul></div>
+    {% else %}<div class="card__body small muted">No movements yet.</div>{% endif %}</section>
+</div>
+{% endblock %}

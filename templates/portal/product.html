@@ -1,0 +1,48 @@
+{% extends "layouts/site.html" %}
+{% load ui %}
+{% comment %}
+  What anybody sees after scanning the QR or entering a product ID
+  (Figma frame "Public / Product lookup · Result"). Only product and business
+  information is shown: no customer data and no warranty status until the
+  owner verifies with CNIC + one-time code.
+{% endcomment %}
+{% block title %}{{ sale.product.name }}{% endblock %}
+{% block site_content %}
+<div class="lookup-page">
+  <div class="container lookup-page__inner">
+    <h1>Check a product</h1>
+    <p class="secondary">Enter the 12-digit product ID printed under the QR code on the sticker or warranty card.</p>
+    {% include "portal/_lookup_form.html" with unit_value=sale.grouped_unit_id %}
+
+    <section class="card result">
+      <div class="result__img">{% if sale.product.image %}<img src="{{ sale.product.image.url }}" alt="{{ sale.product.name }}">{% else %}{% icon "image" 48 %}{% endif %}</div>
+      <div>
+        <div class="overline">{{ sale.product.category|default:"Appliance" }} · Model {{ sale.product.sku }}</div>
+        <h2 class="result__name">{{ sale.product.name }}</h2>
+        <div class="small secondary">Product ID <span class="unit-id strong" style="color:var(--text-primary)">{{ sale.unit_id|unit_id }}</span></div>
+        <dl class="rows rows--wide mt-4">
+          <div><dt>Manufacturer</dt><dd>{{ sale.product.manufacturer.name }}</dd></div>
+          <div><dt>Manufacturer support</dt><dd>
+            {% if sale.product.manufacturer.public_support_email %}<a href="mailto:{{ sale.product.manufacturer.public_support_email }}">{{ sale.product.manufacturer.public_support_email }}</a>{% endif %}
+            {% if sale.product.manufacturer.public_support_email and sale.product.manufacturer.public_support_phone %} · {% endif %}
+            {% if sale.product.manufacturer.public_support_phone %}<a href="tel:{{ sale.product.manufacturer.public_support_phone }}">{{ sale.product.manufacturer.public_support_phone|phone }}</a>{% endif %}</dd></div>
+          <div><dt>Sold by</dt><dd>{{ sale.retailer.name }}{% if sale.retailer.city %}, {{ sale.retailer.city }}{% endif %}</dd></div>
+          <div><dt>Retailer support</dt><dd><a href="tel:{{ sale.retailer.phone }}">{{ sale.retailer.phone|phone }}</a></dd></div>
+          <div><dt>Standard warranty</dt><dd>{{ sale.warranty.duration_months }} months from activation</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="private-banner">
+      <span class="private-banner__icon">{% icon "lock" 22 %}</span>
+      <div class="flex-1">
+        <div class="strong">Warranty details are private</div>
+        <p class="small secondary mt-1">To see warranty status, download the card, check delivery or submit a claim, verify with the CNIC used at purchase and a one-time code sent to the registered mobile.</p>
+      </div>
+      {% if verified %}<a class="btn btn--primary" href="{% url 'portal:warranty' sale.unit_id %}">Open my warranty</a>
+      {% else %}<a class="btn btn--primary" href="{% url 'portal:verify' sale.unit_id %}">Verify ownership</a>{% endif %}
+    </section>
+    <p class="xs muted">A QR code identifies a registered product record. It is not proof of physical authenticity.</p>
+  </div>
+</div>
+{% endblock %}

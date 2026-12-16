@@ -1,0 +1,31 @@
+{% extends "layouts/site.html" %}
+{% comment %}Privacy and data use page linked from the footer and the help menu.{% endcomment %}
+{% block title %}Privacy & data use{% endblock %}
+{% block site_content %}
+<section class="page-hero"><div class="container">
+  <div class="section__kicker">Support</div>
+  <h1>Privacy &amp; data use</h1>
+  <p>What ClaimBridge stores, who can see it, and how it is protected.</p>
+</div></section>
+<div class="container"><article class="prose">
+  <h2>What we store</h2>
+  <ul>
+    <li>Business accounts: business name, contact details, logo and the owner’s login (passwords are hashed, never stored in plain text).</li>
+    <li>Sales: product, price, date, product ID and the customer’s name, phone, email, CNIC and delivery address, collected with the customer’s consent at the point of sale.</li>
+    <li>Delivery and claim history: status changes with time stamps, and photos a customer attaches to a claim.</li>
+  </ul>
+  <h2>Who can see it</h2>
+  <ul>
+    <li>The selling retailer sees its own customers’ details.</li>
+    <li>The manufacturer sees the customer’s name only, plus the sale, delivery and claim history of its own products.</li>
+    <li>Anyone with a product ID sees only public product information. Private warranty details need the customer’s CNIC and a one-time code.</li>
+  </ul>
+  <h2>How it is protected</h2>
+  <ul>
+    <li>CNICs are stored as a keyed hash for matching, with only the last digits kept for display.</li>
+    <li>SMS and SMTP credentials that retailers add are encrypted at rest and never shown again.</li>
+    <li>One-time codes expire, have attempt limits and are never placed in QR codes or links.</li>
+  </ul>
+  <p class="mt-6">This is a university MVP demonstration. All businesses and people shown are fictional.</p>
+</article></div>
+{% endblock %}

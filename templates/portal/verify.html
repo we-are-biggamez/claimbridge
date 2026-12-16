@@ -1,0 +1,17 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block title %}Verify your identity{% endblock %}
+{% block portal_content %}
+<a href="{% url 'portal:product' sale.unit_id %}" class="small">{% icon "arrow-left" 16 %} {{ sale.product.name }}</a>
+<div class="stepper" style="margin:0"><span class="step is-current"><span class="step__num">1</span>CNIC</span><span class="step__line"></span><span class="step"><span class="step__num">2</span>Code</span><span class="step__line"></span><span class="step"><span class="step__num">3</span>Warranty</span></div>
+<section class="card"><form method="post" class="card__body form" novalidate>{% csrf_token %}
+  <div><h2>Confirm it's you</h2><p class="small muted mt-1">Enter the CNIC given to the store when you bought product <strong class="unit-id">{{ sale.unit_id|unit_id }}</strong>. We'll send a one-time code to your registered contact.</p></div>
+  {% include "components/form_errors.html" %}
+  <div class="field{% if form.cnic.errors %} field--error{% endif %}"><label class="field__label" for="{{ form.cnic.id_for_label }}">{{ form.cnic.label }}</label>
+    <div class="input-icon">{% icon "key" 18 %}{{ form.cnic }}</div>{% for e in form.cnic.errors %}<span class="field__error">{% icon "alert" 14 %} {{ e }}</span>{% endfor %}</div>
+  <div class="field"><span class="field__label">Send my code by</span>
+    <div class="options" style="grid-template-columns:1fr 1fr">{% for c in form.channel %}{% if c.data.value == 'sms' or has_email %}<label class="option" style="padding:10px 12px">{{ c.tag }}<span class="option__title">{% if c.data.value == 'sms' %}{% icon "message" 16 %} SMS{% else %}{% icon "mail" 16 %} Email{% endif %}</span></label>{% endif %}{% endfor %}</div></div>
+  <button class="btn btn--primary btn--lg btn--block">Send code {% icon "arrow-right" 18 %}</button>
+  <p class="xs muted center">{% icon "lock" 12 %} Your CNIC is checked against a secure fingerprint and is never displayed or stored in plain text.</p>
+</form></section>
+{% endblock %}

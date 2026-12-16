@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% comment %}
+  Split-screen layout for log in and password pages (Figma frame "Auth / Login"):
+  form on the left, a rounded showroom photo with a dark caption on the right.
+{% endcomment %}
+{% load ui static %}
+{% block body %}
+<div class="auth">
+  <div class="auth__form">
+    <div class="row row--between">{% include "components/logo.html" %}{% block auth_top %}{% endblock %}</div>
+    <div class="auth__box fade-in">{% block auth_content %}{% endblock %}</div>
+    <p class="xs muted">© 2026 ClaimBridge · <a class="muted" href="{% url 'core:privacy' %}">Privacy &amp; data use</a></p>
+  </div>
+  <aside class="auth__aside" aria-hidden="true">
+    <img src="{% static 'img/photos/showroom.webp' %}" alt="">
+    <div class="auth__caption">
+      <h2>One login for your whole business network.</h2>
+      <p>Manufacturers manage catalogue, partners and claims. Retailers sell, print and deliver — each sees only their own records.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

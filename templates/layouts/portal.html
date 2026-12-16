@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% comment %}
+  Mobile-first layout for public pages opened from a phone: customer warranty
+  pages and the delivery person's private link. Header from the Figma
+  component "Mobile header": 56px, small logo left, Help or a "Private link"
+  chip on the right.
+{% endcomment %}
+{% load ui %}
+{% block body_class %}portal{% endblock %}
+{% block body %}
+<header class="portal__head">
+  <div class="portal__head-inner">
+    {% include "components/logo.html" with small=True %}
+    {% block portal_head_right %}<a href="{% url 'core:contact' %}" class="portal__help">{% icon "help" 18 %} Help</a>{% endblock %}
+  </div>
+</header>
+<main class="portal__main fade-in" id="main">{% block portal_content %}{% endblock %}</main>
+<footer class="portal__foot">{% icon "lock" 12 %} ClaimBridge never shows your CNIC or contact details publicly.<br>Need help? Contact the store that sold your product.</footer>
+{% endblock %}

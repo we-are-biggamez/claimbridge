@@ -1,0 +1,18 @@
+{% comment %}
+  Empty state with an illustration. Usage:
+  {% include "components/empty.html" with title="No products yet" text="..." action_url=... action_label="Add product" icon="package" %}
+{% endcomment %}
+{% load ui %}
+<div class="empty">
+  <svg class="empty__art" viewBox="0 0 120 96" fill="none" aria-hidden="true">
+    <rect x="14" y="18" width="92" height="66" rx="14" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1.5"/>
+    <rect x="26" y="32" width="44" height="6" rx="3" fill="#CCFBF1"/>
+    <rect x="26" y="44" width="68" height="6" rx="3" fill="#E2E8F0"/>
+    <rect x="26" y="56" width="56" height="6" rx="3" fill="#E2E8F0"/>
+    <circle cx="92" cy="22" r="14" fill="#0D9488"/>
+    <g transform="translate(83 13) scale(.75)" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">{% if icon == "search" %}<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>{% else %}<path d="M12 5v14M5 12h14"/>{% endif %}</g>
+  </svg>
+  <div class="empty__title">{{ title }}</div>
+  {% if text %}<p class="empty__text">{{ text }}</p>{% endif %}
+  {% if action_url %}<a class="btn btn--primary" href="{{ action_url }}">{% icon action_icon|default:"plus" 18 %} {{ action_label }}</a>{% endif %}
+</div>

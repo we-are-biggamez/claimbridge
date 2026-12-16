@@ -1,0 +1,41 @@
+{% load static %}<!DOCTYPE html>
+{# Root template: every page extends this file (directly or through a layout). #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ClaimBridge{% endblock %} · ClaimBridge</title>
+  <meta name="description" content="ClaimBridge connects manufacturers, retailers and customers for warranty registration, verified delivery and claims.">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="preload" href="{% static 'fonts/Inter.ttf' %}" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% block body %}{% endblock %}
+
+  {# Django messages are rendered here and turned into toast notifications by app.js #}
+  {% if messages %}
+    <ul id="django-messages" hidden>
+      {% for message in messages %}<li data-level="{{ message.tags|default:'info' }}">{{ message }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  <noscript>{% for message in messages %}<div class="alert alert--info">{{ message }}</div>{% endfor %}</noscript>
+
+  {# One shared confirmation dialog, filled in by app.js for forms with data-confirm #}
+  <dialog class="modal" id="confirm-dialog">
+    <div class="modal__head">
+      <div class="modal__icon"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
+      <div><div class="modal__title" id="confirm-title">Are you sure?</div><p class="modal__text" id="confirm-text"></p></div>
+    </div>
+    <div class="modal__body"></div>
+    <div class="modal__foot">
+      <button type="button" class="btn btn--secondary" data-modal-close>Cancel</button>
+      <button type="button" class="btn btn--primary" id="confirm-ok">Confirm</button>
+    </div>
+  </dialog>
+
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

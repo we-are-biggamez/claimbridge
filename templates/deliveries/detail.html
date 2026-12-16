@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}{{ delivery.reference }}{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'deliveries:list' %}">Deliveries</a> {% icon "chevron-right" 14 %} {{ delivery.reference }}</div>{% endblock %}
+{% block page_title %}{{ delivery.reference }}{% endblock %}
+{% block page_subtitle %}{{ delivery.sale.product.name }} for {{ delivery.sale.customer.full_name }} · unit {{ delivery.sale.unit_id|unit_id }}{% endblock %}
+{% block page_actions %}
+  <a class="btn btn--secondary" href="{% url 'sales:detail' delivery.sale_id %}">View sale</a>
+  {% if delivery.is_open %}<button class="btn btn--danger-soft" data-modal-open="cancel-modal">{% icon "x" 18 %} Cancel delivery</button>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid grid--main-side">
+  <div class="stack">
+    {% if delivery.status == 'delivered' %}
+      <div class="alert alert--success">{% icon "check-circle" %}<div><div class="alert__title">Delivered and verified</div>Handed over {{ delivery.delivered_at|date:"j M Y, H:i" }} by {{ delivery.delivered_by_name }}. The customer confirmed with their OTP and the warranty is active.</div></div>
+    {% elif delivery.status == 'cancelled' %}
+      <div class="alert alert--error">{% icon "x-circle" %}<div><div class="alert__title">Cancelled</div>{{ delivery.cancel_reason }} · {{ delivery.cancelled_at|date:"j M Y, H:i" }}. The sale is still recorded and stock was not restored.
+        {% if not delivery.sale.warranty.start_date %}<form method="post" action="{% url 'deliveries:new_for_sale' delivery.sale_id %}" class="mt-2">{% csrf_token %}<button class="btn btn--primary btn--sm">Arrange a new delivery</button></form>{% endif %}</div></div>
+    {% elif delivery.last_error %}
+      <div class="alert alert--warning">{% icon "alert" %}<div><div class="alert__title">Link not sent</div>{{ delivery.last_error }} <a href="{% url 'integrations:settings' %}">Check integrations</a> and try again.</div></div>
+    {% endif %}
+
+    {% if delivery.is_open %}
+    <section class="card"><div class="card__head"><div><div class="card__title">{% icon "send" 18 %} {% if delivery.status == 'assigned' %}Resend or reassign{% else %}Assign delivery person{% endif %}</div>
+      <div class="card__sub">A new private link is sent by SMS. Any previous link and code stop working.</div></div></div>
+      <div class="card__body">
+        {% if form.fields.contact.queryset %}
+        <form method="post" action="{% url 'deliveries:dispatch' delivery.pk %}" class="row row--wrap">{% csrf_token %}
+          <div class="field flex-1" style="min-width:220px">{{ form.contact }}</div>
+          <button class="btn btn--primary">{% icon "send" 18 %} {% if delivery.status == 'assigned' %}Send new link{% else %}Send link{% endif %}</button>
+        </form>
+        {% else %}<p class="small muted mb-4">You have no saved delivery contacts yet.</p>{% endif %}
+        <details class="mt-4"><summary class="small strong" style="cursor:pointer">{% icon "plus" 14 %} Add a delivery contact</summary>
+          <form method="post" action="{% url 'deliveries:contact_list' %}" class="form-grid mt-3">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+            {% include "components/field.html" with field=contact_form.name %}{% include "components/field.html" with field=contact_form.mobile %}
+            <div class="span-2"><button class="btn btn--secondary btn--sm">Save contact</button></div></form></details>
+      </div></section>
+    {% endif %}
+
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "history" 18 %} Verification codes</div></div>
+      {% if otps %}<div class="table-wrap"><table class="table"><thead><tr><th>Sent</th><th>Channel</th><th>To</th><th class="num">Wrong attempts</th><th>State</th></tr></thead><tbody>
+        {% for o in otps %}<tr><td>{{ o.created_at|date:"j M, H:i:s" }}</td><td>{{ o.get_channel_display }}</td><td>{{ o.sent_to }}</td><td class="num">{{ o.attempts }}</td>
+          <td>{% if o.consumed_at %}{% status_badge "delivered" "Used" %}{% elif o.invalidated_at %}{% status_badge "cancelled" "Replaced" %}{% elif o.is_live %}{% status_badge "assigned" "Live" %}{% else %}{% status_badge "expired" "Expired" %}{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div><p class="xs muted" style="padding:12px 22px">Codes themselves are never stored, only a secure fingerprint.</p>
+      {% else %}<div class="card__body small muted">No codes requested yet. The delivery person requests one on arrival.</div>{% endif %}</section>
+  </div>
+  <aside class="stack">
+    <section class="card"><div class="card__head"><div class="card__title">Status</div>{% status_badge delivery.status %}</div>
+      <div class="card__body">
+        <div class="kv"><span class="kv__k">Delivery person</span><span class="kv__v">{{ delivery.contact.name|default:"Not assigned" }}</span></div>
+        {% if delivery.contact %}<div class="kv"><span class="kv__k">Their mobile</span><span class="kv__v">{{ delivery.contact.mobile }}</span></div>{% endif %}
+        <div class="kv"><span class="kv__k">Dispatched</span><span class="kv__v">{{ delivery.dispatched_at|date:"j M, H:i"|default:"—" }}</span></div>
+        <div class="kv"><span class="kv__k">Link expires</span><span class="kv__v">{% if delivery.link_is_usable %}{{ delivery.link_expires_at|date:"j M, H:i" }}{% else %}—{% endif %}</span></div>
+      </div></section>
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "map-pin" 18 %} Destination</div></div>
+      <div class="card__body"><p>{{ delivery.address }}</p>{% if delivery.map_link %}<a class="btn btn--ghost btn--sm mt-2" href="{{ delivery.map_link }}" target="_blank" rel="noopener">{% icon "external" 16 %} Open map</a>{% endif %}
+        <div class="kv mt-3"><span class="kv__k">Customer</span><span class="kv__v">{{ delivery.sale.customer.full_name }}</span></div>
+        <div class="kv"><span class="kv__k">Mobile</span><span class="kv__v">{{ delivery.sale.customer.mobile }}</span></div></div></section>
+    {% if messaging_simulated %}<div class="alert alert--info">{% icon "inbox" %}<div>Local mode: the SMS with the delivery link is in the <a href="{% url 'integrations:outbox' %}">developer outbox</a>.</div></div>{% endif %}
+  </aside>
+</div>
+<dialog class="modal" id="cancel-modal"><form method="post" action="{% url 'deliveries:cancel' delivery.pk %}">{% csrf_token %}
+  <div class="modal__head"><div class="modal__icon modal__icon--danger">{% icon "x" 22 %}</div><div><div class="modal__title">Cancel this delivery?</div><p class="modal__text">The link and any code stop working. The sale stays recorded and stock is not restored automatically.</p></div></div>
+  <div class="modal__body"><div class="field"><label class="field__label" for="reason">Reason</label><input id="reason" name="reason" maxlength="255" placeholder="e.g. Customer asked to reschedule"></div></div>
+  <div class="modal__foot"><button type="button" class="btn btn--secondary" data-modal-close>Keep delivery</button><button class="btn btn--danger">Cancel delivery</button></div></form></dialog>
+{% endblock %}

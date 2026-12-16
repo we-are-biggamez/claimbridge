@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% comment %}
+  Product catalog (Figma frame "Manufacturer / Product catalog"): search by
+  name or SKU, category filter, and a grid of product cards with photos.
+  A Table view is kept for owners who want the stock numbers per model.
+{% endcomment %}
+{% block title %}Products{% endblock %}
+{% block page_title %}Products{% endblock %}
+{% block page_subtitle %}{{ total }} product model{{ total|pluralize }} · SKUs are unique within {{ current_org.name }}{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'catalog:category_list' %}">Categories</a><a class="btn btn--primary" href="{% url 'catalog:product_create' %}">Add product</a>{% endblock %}
+{% block content %}
+<form class="filters" method="get" data-autosubmit>
+  <input type="hidden" name="view" value="{{ view }}">
+  <label class="input-icon filters__search">{% icon "search" 18 %}<span class="sr-only">Search</span><input class="input" type="search" name="q" value="{{ q }}" placeholder="Search by name or SKU" data-live-search></label>
+  <select class="select filters__select" name="category" aria-label="Category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <span class="toolbar__spacer"></span>
+  <span class="small muted">Showing {{ page_obj.object_list|length }} of {{ page_obj.paginator.count }}</span>
+  <div class="segmented" aria-label="View"><a class="{% if view != 'table' %}is-active{% endif %}" href="?{% query_transform view='grid' page='' %}">Grid</a><a class="{% if view == 'table' %}is-active{% endif %}" href="?{% query_transform view='table' page='' %}">Table</a></div>
+</form>
+{% if page_obj.object_list %}
+  {% if view != 'table' %}
+  <div class="product-grid">{% for p in page_obj %}
+    <a class="card card--hover product-card" href="{{ p.get_absolute_url }}">
+      <div class="product-card__img">{% if p.image %}<img src="{{ p.image.url }}" alt="{{ p.name }}">{% else %}{% icon "image" 40 %}{% endif %}</div>
+      <div class="product-card__body">
+        <div class="overline">{{ p.category|default:"Uncategorised" }}</div>
+        <div class="product-card__name">{{ p.name }}</div>
+        <div class="small secondary">SKU {{ p.sku }}</div>
+        <div class="product-card__foot"><span>{{ p.warranty_months }}-month warranty</span>{% if p.is_active %}{% status_badge "active" %}{% else %}{% status_badge "draft" "Draft" %}{% endif %}</div>
+      </div>
+    </a>{% endfor %}</div>
+  {% if page_obj.has_other_pages %}<section class="card mt-6">{% include "components/pagination.html" %}</section>{% endif %}
+  {% else %}
+  <section class="card"><div class="table-wrap"><table class="table">
+    <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th class="num">Warranty</th><th class="num">Retailers</th><th class="num">Sold</th><th class="num">Available</th><th>Status</th></tr></thead>
+    <tbody>{% for p in page_obj %}
+      <tr data-href="{{ p.get_absolute_url }}">
+        <td><div class="cell-media">{% include "components/product_thumb.html" with product=p %}<div><div class="cell-main">{{ p.name }}</div><div class="cell-sub">{{ p.model_name }}</div></div></div></td>
+        <td><span class="sku">{{ p.sku }}</span></td><td>{{ p.category|default:"—" }}</td>
+        <td class="num">{{ p.warranty_months }} mo</td><td class="num">{{ p.retailer_count }}</td>
+        <td class="num">{{ p.units_sold|default:0 }}</td><td class="num">{{ p.units_available|default:0 }}</td>
+        <td>{% if p.is_active %}{% status_badge "active" %}{% else %}{% status_badge "draft" "Draft" %}{% endif %}</td>
+      </tr>{% endfor %}</tbody></table></div>
+    {% include "components/pagination.html" %}</section>
+  {% endif %}
+{% elif total %}
+  <section class="card">{% include "components/empty.html" with title="No products match" text="Try another search or clear the filters." icon="search" %}</section>
+{% else %}
+  {% url 'catalog:product_create' as add_url %}
+  <section class="card">{% include "components/empty.html" with title="Add your first product" text="Create a product model with its SKU and warranty terms. You can then allocate units to approved retailers." action_url=add_url action_label="Add product" %}</section>
+{% endif %}
+{% endblock %}

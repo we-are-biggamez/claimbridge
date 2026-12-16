@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Allocate stock{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'catalog:inventory' %}">Stock allocation</a> {% icon "chevron-right" 14 %} Allocate</div>{% endblock %}
+{% block page_title %}Allocate stock{% endblock %}
+{% block page_subtitle %}Record units you physically supplied to an approved retailer. Their available quantity increases immediately.{% endblock %}
+{% block content %}
+<div class="grid grid--main-side">
+  <section class="card">
+    <form method="post" class="card__body form" novalidate>{% csrf_token %}
+      {% include "components/form_errors.html" %}
+      {% if not form.fields.retailer.queryset %}
+        <div class="alert alert--warning">{% icon "alert" %}<div><div class="alert__title">No approved retailers</div>Approve a connection request first. <a href="{% url 'accounts:partner_list' %}">Review requests</a></div></div>
+      {% endif %}
+      <div class="form-grid">
+        {% include "components/field.html" with field=form.retailer span=2 icon="store" %}
+        {% include "components/field.html" with field=form.product span=2 %}
+        {% include "components/field.html" with field=form.quantity %}
+        {% include "components/field.html" with field=form.note %}
+        {% include "components/field.html" with field=form.confirm_received span=2 %}
+      </div>
+      <div class="form-actions"><a class="btn btn--secondary" href="{% url 'catalog:inventory' %}">Cancel</a><button class="btn btn--primary">{% icon "check" 18 %} Confirm allocation</button></div>
+    </form>
+  </section>
+  <aside class="stack">
+    <div class="alert alert--teal">{% icon "info" %}<div><div class="alert__title">How stock works</div>Allocated − sold = available. Each sale at the retailer reduces available by one. To correct a mistake, use <em>Adjust</em> with a reason; history is always kept.</div></div>
+    <section class="card"><div class="card__head"><div class="card__title">Recent allocations</div></div>
+      {% if recent %}<div class="card__body"><ul class="timeline">{% for m in recent %}<li><span class="timeline__dot"></span><div class="timeline__title">+{{ m.quantity }} × {{ m.stock.product.sku }}</div><div class="timeline__meta">{{ m.stock.retailer.name }} · {{ m.created_at|date:"j M, H:i" }}</div></li>{% endfor %}</ul></div>
+      {% else %}<div class="card__body small muted">No allocations yet.</div>{% endif %}</section>
+  </aside>
+</div>
+{% endblock %}

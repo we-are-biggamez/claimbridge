@@ -1,0 +1,23 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Stock movements{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'catalog:inventory' %}">Stock allocation</a> {% icon "chevron-right" 14 %} Movements</div>{% endblock %}
+{% block page_title %}Stock movements{% endblock %}
+{% block page_subtitle %}Every allocation, adjustment and sale, with who made it and why. Records are never edited.{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="toolbar" method="get" data-autosubmit>
+    {% icon "filter" 18 "muted" %}
+    <select class="select input--sm" name="retailer" style="width:auto" aria-label="Retailer"><option value="">All retailers</option>{% for r in retailers %}<option value="{{ r.pk }}" {% if retailer == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>
+    <select class="select input--sm" name="product" style="width:auto" aria-label="Product"><option value="">All SKUs</option>{% for p in products %}<option value="{{ p.pk }}" {% if product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.sku }}</option>{% endfor %}</select>
+    <select class="select input--sm" name="kind" style="width:auto" aria-label="Type"><option value="">All types</option>{% for v, l in kinds %}<option value="{{ v }}" {% if kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </form>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Type</th><th>SKU</th><th>Retailer</th><th class="num">Change</th><th class="num">Available after</th><th>Reason</th><th>By</th></tr></thead><tbody>
+    {% for m in page_obj %}<tr><td class="nowrap">{{ m.created_at|date:"j M Y, H:i" }}</td><td>{% status_badge m.kind %}</td><td><span class="sku">{{ m.stock.product.sku }}</span></td><td>{{ m.stock.retailer.name }}</td>
+      <td class="num strong {% if m.quantity < 0 %}text-red{% else %}text-teal{% endif %}">{{ m.quantity|stringformat:"+d" }}</td><td class="num">{{ m.available_after }}</td><td class="small">{{ m.reason|default:"—" }}</td><td class="small muted">{{ m.actor.full_name|default:m.actor.email|default:"—" }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% include "components/pagination.html" %}
+  {% else %}{% include "components/empty.html" with title="No movements" text="Allocations, adjustments and sales will be listed here." %}{% endif %}
+</section>
+{% endblock %}

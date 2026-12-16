@@ -1,0 +1,4 @@
+{# CSS bar chart. `chart` is a list of {label, value, height(0-100)} built in dashboard/services.py #}
+<div class="bars" role="img" aria-label="Units sold per month">
+  {% for b in chart %}<div class="bars__col"><span class="bars__value">{{ b.value }}</span><div class="bars__bar" style="height:{{ b.height }}%" data-value="{{ b.value }} sold"></div><span class="bars__label">{{ b.label }}</span></div>{% endfor %}
+</div>

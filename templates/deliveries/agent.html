@@ -1,0 +1,44 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block title %}Delivery {{ delivery.reference }}{% endblock %}
+{% block portal_head_right %}<span class="chip">{% icon "lock" 14 %} Private link</span>{% endblock %}
+{% block portal_content %}
+<section class="portal__hero">
+  <div class="xs" style="color:var(--teal-200);font-weight:700;letter-spacing:.1em">{{ sale.retailer.name|upper }}</div>
+  <h1 class="mt-2">Deliver {{ sale.product.name }}</h1>
+  <p class="small mt-1">Assigned to {{ delivery.contact.name }} · link valid until {{ delivery.link_expires_at|date:"j M, H:i" }}</p>
+</section>
+
+<section class="card"><div class="card__body">
+  <div class="row">{% include "components/product_thumb.html" with product=sale.product %}<div class="flex-1"><div class="strong">{{ sale.product.name }}</div><div class="small muted">Model {{ sale.product.model_name }}</div></div></div>
+  <div class="kv mt-3"><span class="kv__k">Product ID</span><span class="kv__v unit-id">{{ sale.unit_id|unit_id }}</span></div>
+  <div class="kv"><span class="kv__k">Customer</span><span class="kv__v">{{ sale.customer.full_name }}</span></div>
+  <div class="kv"><span class="kv__k">Phone</span><span class="kv__v"><a href="tel:{{ customer_phone }}">{{ customer_phone }}</a></span></div>
+  <div class="mt-3"><div class="xs muted strong">DELIVERY ADDRESS</div><p class="mt-1">{{ delivery.address }}</p></div>
+  <div class="row mt-4">
+    <a class="btn btn--secondary flex-1" href="tel:{{ customer_phone }}">{% icon "phone" 16 %} Call</a>
+    {% if delivery.map_link %}<a class="btn btn--secondary flex-1" href="{{ delivery.map_link }}" target="_blank" rel="noopener noreferrer">{% icon "map-pin" 16 %} Open map</a>{% endif %}
+  </div>
+</div></section>
+
+<section class="card"><div class="card__head"><div><div class="card__title">{% icon "shield" 18 %} Verify handover</div><div class="card__sub">On arrival, send a code to the customer. They share it only after receiving the product.</div></div></div>
+  <div class="card__body stack stack--sm">
+    {% if challenge %}
+      <div class="alert alert--teal">{% icon "message" %}<div>Code sent to <strong>{{ challenge.sent_to }}</strong>. Valid for 5 minutes.</div></div>
+      <form method="post" class="form" novalidate>{% csrf_token %}<input type="hidden" name="action" value="verify">
+        <input type="hidden" name="code" id="otp-code">
+        <div class="otp" data-otp="otp-code" aria-label="6-digit code">{% for i in "123456" %}<input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit {{ i }}">{% endfor %}</div>
+        {% for e in form.code.errors %}<div class="field__error" style="justify-content:center">{% icon "alert" 14 %} {{ e }}</div>{% endfor %}
+        <button class="btn btn--primary btn--lg btn--block">{% icon "check" 18 %} Confirm delivery</button>
+      </form>
+      <div class="divider">didn't arrive?</div>
+    {% else %}
+      {% for e in form.code.errors %}<div class="alert alert--error">{% icon "alert" %}<div>{{ e }}</div></div>{% endfor %}
+    {% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="send"><input type="hidden" name="channel" value="sms">
+      <button class="btn {% if challenge %}btn--secondary{% else %}btn--primary btn--lg{% endif %} btn--block" {% if cooldown %}data-countdown="{{ cooldown }}"{% endif %}>{% icon "message" 18 %} {% if challenge %}Resend code by SMS{% else %}Verify delivery · send code to {{ masked_phone }}{% endif %}</button></form>
+    {% if has_email %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="send"><input type="hidden" name="channel" value="email">
+      <button class="btn btn--ghost btn--block" {% if cooldown %}data-countdown="{{ cooldown }}"{% endif %}>{% icon "mail" 18 %} Send code to customer's email instead</button></form>{% endif %}
+  </div></section>
+<p class="xs muted center">This private link works only for this delivery. Do not share it.</p>
+{% endblock %}

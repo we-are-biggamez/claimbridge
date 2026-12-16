@@ -1,0 +1,4 @@
+{% load ui %}
+{% if form.non_field_errors %}
+  <div class="alert alert--error">{% icon "x-circle" %}<div>{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div></div>
+{% endif %}

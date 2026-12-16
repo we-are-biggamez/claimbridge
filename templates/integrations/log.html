@@ -1,0 +1,9 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Message log{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'integrations:settings' %}">Integrations</a> {% icon "chevron-right" 14 %} Message log</div>{% endblock %}
+{% block page_title %}Message log{% endblock %}
+{% block page_subtitle %}Every SMS and email ClaimBridge tried to send for your store. Message text and secrets are never stored.{% endblock %}
+{% block content %}
+<section class="card">{% if page_obj.object_list %}{% include "integrations/_attempts_table.html" with rows=page_obj %}{% include "components/pagination.html" %}{% else %}{% include "components/empty.html" with title="No messages yet" %}{% endif %}</section>
+{% endblock %}

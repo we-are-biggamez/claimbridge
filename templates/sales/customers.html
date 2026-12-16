@@ -1,0 +1,18 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Customers{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'sales:list' %}">Sales</a> {% icon "chevron-right" 14 %} Customers</div>{% endblock %}
+{% block page_title %}Customers{% endblock %}
+{% block page_subtitle %}Your own customers only. CNICs are stored as secure fingerprints; search by CNIC in Warranties.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'warranties:search' %}">{% icon "shield-check" 18 %} Warranties</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="toolbar" method="get"><label class="input-icon">{% icon "search" 18 %}<input class="input input--sm" type="search" name="q" value="{{ q }}" placeholder="Search name, mobile or email" data-live-search></label></form>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table"><thead><tr><th>Customer</th><th>Mobile</th><th>Email</th><th>CNIC</th><th class="num">Purchases</th><th>Last purchase</th></tr></thead><tbody>
+    {% for c in page_obj %}<tr data-href="{% url 'warranties:search' %}?customer={{ c.pk }}"><td><div class="cell-media"><span class="avatar">{{ c.full_name|slice:":1" }}</span><span class="cell-main">{{ c.full_name }}</span></div></td><td>{{ c.mobile }}</td><td>{{ c.email|default:"—" }}</td><td class="muted">{{ c.masked_cnic }}</td><td class="num">{{ c.sale_count }}</td><td>{{ c.last_purchase|date:"j M Y" }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% include "components/pagination.html" %}
+  {% else %}{% include "components/empty.html" with title="No customers found" text="Customers are added automatically when you register a sale." %}{% endif %}
+</section>
+{% endblock %}

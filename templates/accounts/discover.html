@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Manufacturers{% endblock %}
+{% block page_title %}Manufacturers{% endblock %}
+{% block page_subtitle %}Search active manufacturers on ClaimBridge and request a connection to sell their products.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'accounts:connection_list' %}">{% icon "users" 18 %} My connections</a>{% endblock %}
+{% block content %}
+<form class="row mb-6" method="get" style="max-width:560px">
+  <label class="input-icon flex-1">{% icon "search" 18 %}<input class="input" type="search" name="q" value="{{ q }}" placeholder="Search by name, city or product range" data-live-search></label>
+  <button class="btn btn--primary">Search</button>
+</form>
+{% if page_obj.object_list %}
+<div class="dir-grid">
+  {% for m in page_obj %}
+  <article class="card card--hover dir-card">
+    <div class="dir-card__head"><span class="avatar avatar--lg avatar--navy">{% if m.logo %}<img src="{{ m.logo.url }}" alt="">{% else %}{{ m.initials }}{% endif %}</span>
+      <div class="flex-1"><div class="strong" style="font-family:var(--font-head);font-size:16px">{{ m.name }}</div><div class="small muted">{{ m.city|default:"Pakistan" }}</div></div></div>
+    <p class="small secondary">{{ m.description|default:"Manufacturer on ClaimBridge."|truncatechars:130 }}</p>
+    <div class="dir-card__meta"><span>{% icon "package" 15 %} {{ m.product_count }} product{{ m.product_count|pluralize }}</span><span>{% icon "shield" 15 %} Warranty support</span></div>
+    <div class="dir-card__foot">
+      {% if m.connection_status == 'approved' %}{% status_badge "approved" "Connected" %}<a class="btn btn--secondary btn--sm" href="{% url 'sales:pos' %}?manufacturer={{ m.pk }}">Sell {% icon "arrow-right" 16 %}</a>
+      {% elif m.connection_status == 'pending' %}{% status_badge "pending" "Request pending" %}<a class="btn btn--ghost btn--sm" href="{% url 'accounts:connection_list' %}?tab=pending">View</a>
+      {% else %}<span class="xs muted">Not connected</span><button class="btn btn--primary btn--sm" data-modal-open="req-{{ m.pk }}">{% icon "send" 16 %} Request connection</button>{% endif %}
+    </div>
+  </article>
+  {% if not m.connection_status %}
+  <dialog class="modal" id="req-{{ m.pk }}">
+    <form method="post" action="{% url 'accounts:partnership_request' m.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="modal__head"><div class="modal__icon">{% icon "handshake" 22 %}</div><div><div class="modal__title">Connect with {{ m.name }}</div>
+        <p class="modal__text">The manufacturer reviews your request. Once approved, they can allocate stock to your store.</p></div></div>
+      <div class="modal__body"><div class="field"><label class="field__label" for="msg-{{ m.pk }}">Message <span class="optional">Optional</span></label>
+        <textarea id="msg-{{ m.pk }}" name="message" rows="3" maxlength="1000" placeholder="Introduce your store, location and the products you want to sell."></textarea></div></div>
+      <div class="modal__foot"><button type="button" class="btn btn--secondary" data-modal-close>Cancel</button><button class="btn btn--primary">{% icon "send" 16 %} Send request</button></div>
+    </form>
+  </dialog>
+  {% endif %}
+  {% endfor %}
+</div>
+<div class="card mt-6">{% include "components/pagination.html" %}</div>
+{% else %}
+<section class="card">{% include "components/empty.html" with title="No manufacturers found" text="Try a different name or city." icon="search" %}</section>
+{% endif %}
+{% endblock %}
