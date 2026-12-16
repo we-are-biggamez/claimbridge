@@ -1,0 +1,9 @@
+# ClaimBridge Python dependencies (install with: pip install -r requirements.txt)
+Django>=5.2,<5.3            # web framework (ORM, auth, forms, templates, admin)
+psycopg[binary]>=3.2,<4     # PostgreSQL driver
+python-dotenv>=1.0          # reads settings from the .env file
+qrcode>=8.0                 # QR code images
+Pillow>=11.0                # image processing (logos, product photos, warranty card PNG)
+reportlab>=4.2              # PDF warranty cards and QR stickers
+cryptography>=43            # Fernet encryption for stored API keys / SMTP passwords
+requests>=2.32              # HTTP calls to the Veevo Tech SMS API
