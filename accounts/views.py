@@ -10,6 +10,9 @@ How a Django view works (request -> response):
      pattern, so refreshing the page does not resubmit the form).
 """
 
+import logging
+import smtplib
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
@@ -54,6 +57,8 @@ def register_choice(request):
         return redirect("accounts:register", role=role)
     return render(request, "accounts/register_choice.html")
 
+logger = logging.getLogger(__name__)
+
 
 def register(request, role):
     """Step 2: registration form. Creates the user + organization in one transaction."""
@@ -75,7 +80,9 @@ def register(request, role):
             if data.get("logo"):
                 org.logo = data["logo"]
             org.save()
-        send_verification_email(request, user)
+        # If the mail server cannot be reached the account is still saved; the next
+        # page then says so and offers "Resend link" instead of an error page.
+        request.session["verification_email_failed"] = not send_verification_email(request, user)
         request.session["pending_verification_email"] = user.email
         request.session["pending_business_name"] = org.name
         return redirect("accounts:register_done")
@@ -93,12 +100,21 @@ def send_verification_email(request, user):
     token = default_token_generator.make_token(user)
     link = f"{settings.SITE_URL}{reverse('accounts:verify_email', args=[uid, token])}"
     body = render_to_string("accounts/email/verify_email.txt", {"user": user, "link": link})
-    send_mail("Verify your ClaimBridge account", body, settings.DEFAULT_FROM_EMAIL, [user.email])
+    try:
+        send_mail("Verify your ClaimBridge account", body, settings.DEFAULT_FROM_EMAIL, [user.email])
+    except (OSError, smtplib.SMTPException):
+        # OSError covers "getaddrinfo failed" (wrong EMAIL_HOST / no internet) and refused
+        # connections. The account is already saved, so we log the problem and let the
+        # page offer "Resend link" instead of crashing.
+        logger.exception("Verification email to %s could not be sent (check EMAIL_* settings)", user.email)
+        return False
+    return True
 
 
 def register_done(request):
     return render(request, "accounts/register_done.html", {"email": request.session.get("pending_verification_email"),
-                                                           "business": request.session.get("pending_business_name")})
+                                                           "business": request.session.get("pending_business_name"),
+                                                           "email_failed": request.session.get("verification_email_failed")})
 
 
 def verify_email(request, uidb64, token):
@@ -128,7 +144,7 @@ def resend_verification(request):
         ratelimit.hit(key, 3600)
         user = User.objects.filter(email__iexact=email, email_verified=False).first()
         if user:
-            send_verification_email(request, user)
+            request.session["verification_email_failed"] = not send_verification_email(request, user)
     messages.info(request, "If that account exists and is not verified yet, a new link has been sent.")
     request.session["pending_verification_email"] = email
     return redirect("accounts:register_done")

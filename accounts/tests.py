@@ -35,6 +35,18 @@ class RegistrationAndLoginTests(TestCase):
         self.assertNotEqual(user.password, PASSWORD)                 # stored as a hash, never plain text
         self.assertEqual(len(mail.outbox), 1)                        # verification email sent
 
+    def test_registration_survives_an_unreachable_mail_server(self):
+        # e.g. EMAIL_HOST is wrong: Windows raises "[Errno 11001] getaddrinfo failed".
+        from unittest import mock
+        import socket
+        with mock.patch("accounts.views.send_mail", side_effect=socket.gaierror(11001, "getaddrinfo failed")), \
+                self.assertLogs("accounts.views", level="ERROR"):
+            response = self.register()
+        self.assertRedirects(response, reverse("accounts:register_done"))
+        self.assertTrue(User.objects.filter(email="new@brand.test").exists())
+        page = self.client.get(reverse("accounts:register_done"))
+        self.assertContains(page, "couldn’t send the verification email")
+
     def test_duplicate_email_is_rejected(self):
         self.register()
         response = self.register()
@@ -125,6 +137,29 @@ class PartnershipWorkflowTests(TestCase):
         services.respond(p, self.w.nova, approve=True)
         self.assertEqual(Partnership.objects.get(pk=p.pk).status, Partnership.Status.APPROVED)
 
+    def test_both_sides_are_emailed_about_requests(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            p = services.request_partnership(self.w.other, self.w.nova, "We sell fans in Multan")
+        self.assertEqual(mail.outbox[-1].to, [self.w.nova.contact_email])
+        self.assertIn("Other Mart", mail.outbox[-1].subject)
+        self.assertIn("We sell fans in Multan", mail.outbox[-1].body)
+        with self.captureOnCommitCallbacks(execute=True):
+            services.respond(p, self.w.nova, approve=True, note="Welcome")
+        self.assertEqual(mail.outbox[-1].to, [self.w.other.contact_email])
+        self.assertIn("approved", mail.outbox[-1].subject)
+        with self.captureOnCommitCallbacks(execute=True):
+            services.revoke(Partnership.objects.get(pk=p.pk), self.w.nova, "Contract ended")
+        self.assertEqual(mail.outbox[-1].to, [self.w.other.contact_email])
+        self.assertIn("ended", mail.outbox[-1].subject)
+
+    def test_mail_failure_does_not_block_a_request(self):
+        from unittest import mock
+        import socket
+        with mock.patch("accounts.emails.send_mail", side_effect=socket.gaierror(11001, "getaddrinfo failed")), \
+                self.assertLogs("accounts.emails", level="ERROR"), self.captureOnCommitCallbacks(execute=True):
+            p = services.request_partnership(self.w.other, self.w.nova)
+        self.assertEqual(Partnership.objects.get(pk=p.pk).status, Partnership.Status.PENDING)
+
     def test_duplicate_open_request_is_prevented(self):
         services.request_partnership(self.w.other, self.w.nova)
         with self.assertRaises(services.PartnershipError):
@@ -161,3 +196,39 @@ class PartnershipWorkflowTests(TestCase):
         p = services.request_partnership(self.w.other, self.w.nova)
         services.withdraw(p, self.w.other)
         self.assertEqual(Partnership.objects.get(pk=p.pk).status, Partnership.Status.REJECTED)
+
+
+class AdminActivationEmailTests(TestCase):
+    """The owner is emailed whichever way the platform admin activates a business."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(email="root@platform.test", password=PASSWORD)
+        self.client.force_login(self.admin)
+        self.org = make_org("owner@pending.test", Organization.Role.MANUFACTURER, "Pending Co", is_active=False)
+
+    def test_list_action_emails_the_owner(self):
+        self.client.post(reverse("admin:accounts_organization_changelist"),
+                         {"action": "activate", "_selected_action": [self.org.pk]})
+        self.org.refresh_from_db()
+        self.assertTrue(self.org.is_active)
+        self.assertEqual([m.to for m in mail.outbox], [["owner@pending.test"]])
+
+    def test_ticking_is_active_on_the_edit_page_emails_the_owner(self):
+        url = reverse("admin:accounts_organization_change", args=[self.org.pk])
+        form = self.client.get(url).context["adminform"].form
+        data = {k: v for k, v in form.initial.items() if v is not None and k not in ("logo",)}
+        data.update(is_active="on", owner=self.org.owner.pk)
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302, getattr(response, "context", None) and response.context["adminform"].form.errors)
+        self.org.refresh_from_db()
+        self.assertTrue(self.org.is_active)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_mail_server_failure_is_reported_not_hidden(self):
+        from unittest import mock
+        import socket
+        with mock.patch("accounts.admin.send_mail", side_effect=socket.gaierror(11001, "getaddrinfo failed")), \
+                self.assertLogs("accounts.admin", level="ERROR"):
+            response = self.client.post(reverse("admin:accounts_organization_changelist"),
+                                        {"action": "activate", "_selected_action": [self.org.pk]}, follow=True)
+        self.assertContains(response, "could not be sent")

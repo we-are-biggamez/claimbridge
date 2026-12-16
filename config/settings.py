@@ -13,6 +13,7 @@ python-dotenv below and must never be committed to version control.
 """
 
 import os
+import warnings
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -53,7 +54,17 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = [h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in env("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
-# The public base URL is printed inside QR codes and SMS links, e.g. https://claimbridge.example
+# On Vercel, the platform sets VERCEL=1 and the deployment's own host names
+# (VERCEL_URL, VERCEL_BRANCH_URL, VERCEL_PROJECT_PRODUCTION_URL). They are allowed
+# automatically so preview deployments work without editing the settings.
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+for _name in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+    _host = os.environ.get(_name, "").strip()
+    if _host and _host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_host)
+        CSRF_TRUSTED_ORIGINS.append(f"https://{_host}")
+
+# The public base URL is printed inside QR codes and SMS links, e.g. https://claimbridge.pk
 SITE_URL = env("SITE_URL", "http://127.0.0.1:8000").rstrip("/")
 
 # ---------------------------------------------------------------------------
@@ -81,6 +92,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves the CSS, JavaScript, fonts and images when DEBUG is off (production).
+    # Django itself only serves static files in development.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -120,12 +134,18 @@ DATABASES = {
         "PASSWORD": env("POSTGRES_PASSWORD", ""),
         "HOST": env("POSTGRES_HOST", "localhost"),
         "PORT": env("POSTGRES_PORT", "5432"),
-        # Keep connections open for a minute to avoid reconnecting on every request.
-        "CONN_MAX_AGE": 60,
+        # Seconds a connection is kept open for the next request (0 = close after each request).
+        "CONN_MAX_AGE": int(env("POSTGRES_CONN_MAX_AGE", "60")),
         # "require" for hosted PostgreSQL such as Supabase; "prefer" works for a local server.
         "OPTIONS": {"sslmode": env("POSTGRES_SSLMODE", "prefer")},
     }
 }
+# Supabase "Transaction pooler" (port 6543) is the best fit for serverless hosts such as
+# Vercel. It hands each transaction to any free server connection, so Django must not
+# use server-side cursors or prepared statements there.
+if env("POSTGRES_POOLER", "").lower() == "transaction":
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+    DATABASES["default"]["OPTIONS"]["prepare_threshold"] = None
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -186,7 +206,45 @@ USE_TZ = True
 # ---------------------------------------------------------------------------
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = BASE_DIR / "staticfiles"   # filled by `python manage.py collectstatic` on the server
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Compressed (gzip/brotli) copies of static files, served by WhiteNoise.
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+if ON_VERCEL:
+    # Vercel runs collectstatic during the build and serves the files from its CDN.
+    # It supports this storage (versioned file names, so browsers can cache forever).
+    STORAGES["staticfiles"]["BACKEND"] = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+# Uploaded files (logos, product photos, claim attachments).
+#   MEDIA_STORAGE=local  -> the media/ folder (development, a VPS with a disk)
+#   MEDIA_STORAGE=s3     -> an S3-compatible bucket such as Supabase Storage. Required on
+#                           Vercel, whose file system is read-only and temporary.
+# The bucket stays PRIVATE: files are still served by ClaimBridge (core.views.public_media
+# and the claim attachment view), so claim photos keep their permission check.
+MEDIA_STORAGE = env("MEDIA_STORAGE", "local").lower()
+if MEDIA_STORAGE == "s3":
+    STORAGES["default"] = {
+        "BACKEND": "core.storage.PrivateMediaStorage",
+        "OPTIONS": {
+            "bucket_name": env("S3_BUCKET", "claimbridge-media"),
+            "endpoint_url": env("S3_ENDPOINT_URL"),           # https://<project-ref>.storage.supabase.co/storage/v1/s3
+            "region_name": env("S3_REGION"),                  # e.g. eu-west-1 (shown on the same Supabase page)
+            "access_key": env("S3_ACCESS_KEY_ID"),
+            "secret_key": env("S3_SECRET_ACCESS_KEY"),
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+            "default_acl": None,
+            "file_overwrite": False,                          # never replace another upload with the same name
+            "querystring_auth": False,
+        },
+    }
+# Development (and tests) read files straight from static/, so collectstatic is only
+# needed on the real server. Without collectstatic, WhiteNoise would warn that
+# staticfiles/ does not exist; that warning is expected here and silenced.
+WHITENOISE_USE_FINDERS = True
+warnings.filterwarnings("ignore", message="No directory at", category=UserWarning)
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"

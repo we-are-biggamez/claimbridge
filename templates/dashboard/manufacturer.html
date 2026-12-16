@@ -10,6 +10,10 @@
 {% block page_subtitle %}{{ current_org.name }} network · as of {{ now|date:"j M Y, H:i" }} PKT{% endblock %}
 {% block page_actions %}<a class="btn btn--secondary" href="{% url 'catalog:allocate' %}">{% icon "layers" 18 %} Allocate stock</a><a class="btn btn--primary" href="{% url 'catalog:product_create' %}">Add product</a>{% endblock %}
 {% block content %}
+{% if not stats.products or not stats.retailers %}
+{# Shown to a new manufacturer until it has products and at least one approved retailer. #}
+<div class="alert alert--teal mb-6">{% icon "info" %}<div><div class="alert__title">Get started in three steps</div>1. <a href="{% url 'catalog:product_create' %}">Add your products</a> with warranty terms · 2. Approve <a href="{% url 'accounts:partner_list' %}?tab=pending">retailer requests</a> · 3. <a href="{% url 'catalog:allocate' %}">Allocate stock</a> so retailers can sell and register warranties.</div></div>
+{% endif %}
 <section class="stats">
   <a class="stat" href="{% url 'accounts:partner_list' %}?tab=approved"><div class="stat__top"><span class="stat__label">Connected retailers</span><span class="stat__icon">{% icon "users" 18 %}</span></div><div class="stat__value">{{ stats.retailers }}</div><span class="stat__meta">{% if stats.pending_requests %}{{ stats.pending_requests }} request{{ stats.pending_requests|pluralize }} awaiting review{% else %}No requests waiting{% endif %}</span></a>
   <a class="stat" href="{% url 'catalog:inventory' %}"><div class="stat__top"><span class="stat__label">Units available at partners</span><span class="stat__icon">{% icon "layers" 18 %}</span></div><div class="stat__value">{{ stats.available }}</div><span class="stat__meta">{{ stats.allocated }} allocated · {{ stats.sold }} sold</span></a>

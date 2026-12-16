@@ -247,3 +247,9 @@ def phone(value):
     if s.startswith("+92") and len(s) == 13 and s[1:].isdigit():
         return f"+92 {s[3:6]} {s[6:]}"
     return s
+
+
+@register.filter
+def chart_total(chart):
+    """Sum of the bar values; 0 means the chart has nothing to show yet."""
+    return sum(bar["value"] for bar in chart or [])

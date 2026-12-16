@@ -21,7 +21,7 @@
         <a class="btn btn--primary" href="{% url 'dashboard:home' %}">Open dashboard</a>
       {% else %}
         <a class="site-nav__login" href="{% url 'accounts:login' %}">Log in</a>
-        <a class="btn btn--primary" href="{% url 'accounts:register_choice' %}">Register your business</a>
+        <a class="btn btn--primary" href="{% url 'accounts:register_choice' %}"><span class="hide-sm">Register your business</span><span class="show-sm">Register</span></a>
       {% endif %}
     </div>
   </div>
@@ -44,8 +44,8 @@
         <a href="{% url 'core:guide' %}">Setup guide</a><a href="{% url 'core:privacy' %}">Privacy &amp; data use</a><a href="{% url 'core:contact' %}">Contact</a></div>
     </div>
     <div class="site-footer__bottom">
-      <span>© 2026 ClaimBridge · University MVP demonstration. All businesses and people shown are fictional.</span>
-      <span>claimbridge.example</span>
+      <span>© 2026 ClaimBridge</span>
+      <span>support@claimbridge.com</span>
     </div>
   </div>
 </footer>

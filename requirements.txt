@@ -7,3 +7,7 @@ Pillow>=11.0                # image processing (logos, product photos, warranty 
 reportlab>=4.2              # PDF warranty cards and QR stickers
 cryptography>=43            # Fernet encryption for stored API keys / SMTP passwords
 requests>=2.32              # HTTP calls to the Veevo Tech SMS API
+django-storages[s3]>=1.14      # uploads in Supabase Storage (S3) on hosts like Vercel
+whitenoise>=6.7             # serves CSS/JS/images when DEBUG is off (production)
+gunicorn>=23 ; sys_platform != "win32"   # production web server on Linux hosts
+waitress>=3 ; sys_platform == "win32"    # production web server on Windows

@@ -1,9 +1,10 @@
 """Public marketing pages and safe serving of uploaded images."""
 
 import mimetypes
-from pathlib import Path
+from urllib.parse import urlparse
 
 from django.conf import settings
+from django.core.files.storage import default_storage
 from django.http import FileResponse, Http404
 from django.shortcuts import render
 
@@ -20,7 +21,7 @@ LANDING_CATEGORIES = [
 ]
 LANDING_STEPS = [
     {"num": "01", "photo": "img/photos/factory-line.webp", "title": "Manufacturer allocates stock",
-     "text": "Nova Appliances approves City Electronics and allocates 20 units of NOV-FAN-01."},
+     "text": "Haier Appliances approves Ahmed Electronics and allocates 20 units of Haier-FAN-01."},
     {"num": "02", "photo": "img/photos/store-counter-handover.webp", "title": "Retailer registers the sale",
      "text": "One screen: SKU, customer details, price, pickup or delivery. A unique 12-digit product ID is issued."},
     {"num": "03", "photo": "img/photos/home-delivery.webp", "title": "Customer confirms delivery",
@@ -28,8 +29,8 @@ LANDING_STEPS = [
     {"num": "04", "photo": "img/photos/qr-scan.webp", "title": "Warranty activates, claims flow",
      "text": "The customer scans the QR, verifies CNIC and OTP, downloads the card and can raise a claim."},
 ]
-# The example product ID printed on the landing page (it is the seeded demo sale).
-DEMO_UNIT_ID = "482017395621"
+# The product ID on the landing page is only an illustration. Its QR code opens
+# the public "Check a product" page, so scanning it works on any installation.
 
 
 def landing(request):
@@ -37,7 +38,8 @@ def landing(request):
     return render(request, "core/landing.html", {
         "categories": LANDING_CATEGORIES,
         "steps": LANDING_STEPS,
-        "demo_qr_url": f"{settings.SITE_URL}/p/{DEMO_UNIT_ID}/",
+        "example_qr_url": f"{settings.SITE_URL}/lookup/",
+        "site_host": urlparse(settings.SITE_URL).netloc,
     })
 
 
@@ -63,12 +65,16 @@ PUBLIC_MEDIA_FOLDERS = ("logos/", "products/")
 
 
 def public_media(request, path):
-    if not path.startswith(PUBLIC_MEDIA_FOLDERS) or ".." in path:
+    """
+    Serve a logo or product photo. Uses Django's storage API, so it works the same
+    for the local media/ folder and for a private S3 bucket (MEDIA_STORAGE=s3).
+    """
+    if not path.startswith(PUBLIC_MEDIA_FOLDERS) or ".." in path or path.startswith("/"):
         raise Http404
-    file_path = (Path(settings.MEDIA_ROOT) / path).resolve()
-    if not str(file_path).startswith(str(Path(settings.MEDIA_ROOT).resolve())) or not file_path.is_file():
+    if not default_storage.exists(path):
         raise Http404
-    content_type, _ = mimetypes.guess_type(str(file_path))
-    response = FileResponse(open(file_path, "rb"), content_type=content_type or "application/octet-stream")
+    content_type, _ = mimetypes.guess_type(path)
+    response = FileResponse(default_storage.open(path, "rb"), content_type=content_type or "application/octet-stream")
     response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "public, max-age=86400"   # upload names are unique, so a day of caching is safe
     return response

@@ -438,16 +438,10 @@ dialog.modal[open] { animation: modal-in .25s var(--ease); }
 .display { font-family: var(--font-head); font-size: 56px; line-height: 64px; font-weight: 800; letter-spacing: -.02em; }
 .id-display { font-family: var(--font-body); font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero { position: relative; background: #fff; }
-.hero__inner { display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 80px; align-items: center; padding: 72px 24px 120px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: var(--radius-full); background: var(--teal-50); border: 1px solid var(--teal-200); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--teal-700); }
-.hero h1 { margin: 24px 0 24px; max-width: 600px; }
-.hero__lead { font-size: 18px; line-height: 28px; color: var(--text-secondary); max-width: 600px; }
-.hero__actions { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
 .trust { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px; font-size: 13px; color: var(--text-secondary); }
 .trust span { display: inline-flex; gap: 6px; align-items: center; }
 .trust .icon { color: var(--teal-600); }
-.hero-visual { position: relative; }
-.hero-visual__photo { width: 100%; height: 520px; object-fit: cover; border-radius: 24px; }
 .float-card { position: absolute; background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); border: 1px solid var(--border); display: flex; gap: 12px; align-items: center; }
 .float-card__icon { width: 36px; height: 36px; border-radius: 50%; background: var(--teal-50); color: var(--teal-700); display: grid; place-items: center; flex: none; }
 .float-card--delivery { top: 40px; right: -44px; padding: 14px 18px; }
@@ -634,8 +628,6 @@ dialog.modal[open] { animation: modal-in .25s var(--ease); }
 @media (max-width: 1100px) {
   .grid--main-side, .grid--side-main { grid-template-columns: minmax(0, 1fr); }
   .summary { position: static; }
-  .hero__inner { grid-template-columns: 1fr; padding: 48px 0 64px; }
-  .hero-visual { min-height: 460px; }
   .feature-grid { grid-template-columns: 1fr 1fr; }
   .flow { grid-template-columns: 1fr 1fr; }
 }
@@ -674,7 +666,6 @@ dialog.modal[open] { animation: modal-in .25s var(--ease); }
   .card__head, .card__body { padding: 16px; }
   .table th, .table td { padding: 12px 14px; }
   .toolbar { padding: 12px 14px; }
-  .hero-visual { display: none; }
   .cta-band { padding: 32px 24px; }
   .section { padding: 64px 0; }
   .site-nav__cta .btn--ghost { display: none; }
@@ -772,9 +763,6 @@ dialog.modal[open] { animation: modal-in .25s var(--ease); }
 /* Responsive overrides for the layouts defined above (must come last to win) */
 @media (max-width: 1100px) {
   .grid--main-side, .grid--product { grid-template-columns: minmax(0, 1fr); }
-  .float-card--delivery { right: 16px; }
-  .float-card--id { left: 16px; }
-  .hero__inner { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 960px) { .stats--3 { grid-template-columns: minmax(0, 1fr); } }
 
@@ -795,8 +783,101 @@ dialog.modal[open] { animation: modal-in .25s var(--ease); }
 --------------------------------------------------------------------------- */
 html, body { max-width: 100%; overflow-x: clip; }
 .hero, .site, .portal, .auth, .onboarding, .app, .main { overflow-x: clip; }
-@media (max-width: 1440px) {
-  .float-card--delivery { right: -12px; }
-  .float-card--id { left: -24px; }
-  .float-card--sale { left: -16px; }
+
+/* ---------------------------------------------------------------------------
+   Landing hero (all screen sizes in one place, so phone rules can't be
+   cancelled by the general .container rules above).
+   Desktop: copy left, showroom photo right with the QR sticker and the
+   delivery note resting on it. Every card stays inside the photo column,
+   so nothing sticks out of the page.
+--------------------------------------------------------------------------- */
+.hero { background: linear-gradient(180deg, #fff 0%, #fff 62%, var(--slate-50) 100%); }
+.hero__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: 72px; align-items: center; padding-top: 40px; padding-bottom: 104px; }
+.hero__copy { max-width: 600px; }
+.hero__title { margin: 22px 0 20px; text-wrap: balance; }
+.hero__lead { font-size: 18px; line-height: 30px; color: var(--text-secondary); max-width: 34em; margin: 0; text-wrap: pretty; }
+.hero__actions { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+.hero__facts { list-style: none; margin: 32px 0 0; padding: 20px 0 0; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--text-secondary); }
+.hero__facts li { display: inline-flex; gap: 8px; align-items: center; }
+.hero__facts .icon { color: var(--teal-600); flex: none; }
+
+.hero-visual { position: relative; padding: 0 0 40px 40px; }
+.hero-visual__photo { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; max-height: 560px; object-fit: cover; border-radius: 24px; }
+/* Delivery note: small, top-right corner of the photo */
+.hero-note { position: absolute; top: 24px; right: 24px; display: flex; gap: 10px; align-items: center; padding: 10px 14px 10px 10px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(8px); border-radius: 12px; box-shadow: var(--shadow-md); }
+.hero-note__icon { width: 32px; height: 32px; border-radius: 50%; background: var(--teal-600); color: #fff; display: grid; place-items: center; flex: none; }
+.hero-note__title { font-weight: 700; font-size: 14px; line-height: 20px; color: var(--text-primary); }
+.hero-note__meta { font-size: 12px; line-height: 16px; color: var(--text-muted); }
+/* QR sticker: the same thing a retailer prints and sticks on the box.
+   It sits on the bottom-left corner of the photo, half off it. */
+.hero-sticker { position: absolute; left: 0; bottom: 0; display: flex; gap: 16px; align-items: center; padding: 16px 20px 16px 16px; background: #fff; border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-lg); max-width: calc(100% - 40px); }
+.hero-sticker__qr { padding: 6px; border: 1px solid var(--border); border-radius: 8px; flex: none; line-height: 0; }
+.hero-sticker__qr .qr, .hero-sticker__qr svg { width: 76px; height: 76px; }
+.hero-sticker__body { min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.hero-sticker__label { font-size: 12px; line-height: 16px; color: var(--text-muted); font-weight: 600; }
+.hero-sticker__id { font-family: var(--font-body); font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-primary); }
+.hero-sticker__model { font-size: 13px; line-height: 18px; color: var(--text-secondary); margin-bottom: 6px; }
+.hide-sm { display: inline; } .show-sm { display: none; }
+
+/* Laptop and tablet: one column, photo becomes a wide banner under the copy */
+@media (max-width: 1100px) {
+  .hero__inner { grid-template-columns: minmax(0, 1fr); gap: 48px; padding-top: 56px; padding-bottom: 72px; }
+  .hero__copy { max-width: 680px; }
+  .hero-visual { padding: 0 0 40px; }
+  .hero-visual__photo { aspect-ratio: 16 / 9; max-height: 400px; }
+  .hero-sticker { left: 24px; }
 }
+/* Phone */
+@media (max-width: 640px) {
+  .hero__inner { gap: 36px; padding-top: 28px; padding-bottom: 48px; }
+  .eyebrow { font-size: 12px; line-height: 16px; padding: 6px 12px; white-space: normal; }
+  .hero__title { font-size: 36px; line-height: 42px; letter-spacing: -.025em; margin: 18px 0 16px; }
+  .hero__lead { font-size: 16px; line-height: 26px; }
+  .hero__actions { flex-direction: column; gap: 10px; margin-top: 24px; }
+  .hero__actions .btn { width: 100%; justify-content: center; }
+  .hero__facts { flex-direction: column; gap: 10px; margin-top: 24px; padding-top: 16px; }
+  .hero-visual { padding: 0 0 64px; }
+  .hero-visual__photo { aspect-ratio: 4 / 3; border-radius: 16px; }
+  .hero-note { display: none; }
+  .hero-sticker { left: 12px; right: 12px; max-width: none; gap: 12px; padding: 12px 14px 12px 12px; }
+  .hero-sticker__qr .qr, .hero-sticker__qr svg { width: 60px; height: 60px; }
+  .hero-sticker__id { font-size: 18px; line-height: 24px; }
+  .hide-sm { display: none; } .show-sm { display: inline; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-sticker { animation: sticker-in .5s .15s var(--ease) both; }
+  @keyframes sticker-in { from { opacity: 0; transform: translateY(10px); } }
+}
+
+/* ---------------------------------------------------------------------------
+   Error pages (404 / 403 / 500)
+   A large, quiet status number, one clear sentence and the next step.
+--------------------------------------------------------------------------- */
+.error-page { background: linear-gradient(180deg, #fff 0%, var(--slate-50) 100%); border-bottom: 1px solid var(--border); }
+.error-page__inner { max-width: 720px; padding-top: 96px; padding-bottom: 112px; text-align: center; }
+.error-page__code { font-family: var(--font-head); font-weight: 800; font-size: 120px; line-height: 1; letter-spacing: -.04em; color: var(--teal-600); font-variant-numeric: tabular-nums; }
+.error-page__title { font-family: var(--font-head); font-size: 40px; line-height: 48px; font-weight: 800; letter-spacing: -.02em; margin: 20px 0 12px; text-wrap: balance; }
+.error-page__text { font-size: 18px; line-height: 28px; color: var(--text-secondary); max-width: 34em; margin: 0 auto; text-wrap: pretty; }
+.error-page__actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 32px; }
+.error-page__lookup { margin: 56px auto 0; max-width: 560px; padding: 24px; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); text-align: left; }
+.error-page__lookup h2 { font-size: 18px; line-height: 26px; font-weight: 700; margin: 0; }
+.error-page__lookup p { font-size: 14px; line-height: 22px; color: var(--text-secondary); margin: 4px 0 16px; }
+.error-page__form { display: flex; gap: 8px; }
+@media (max-width: 640px) {
+  .error-page__inner { padding-top: 56px; padding-bottom: 64px; }
+  .error-page__code { font-size: 88px; }
+  .error-page__title { font-size: 28px; line-height: 36px; }
+  .error-page__text { font-size: 16px; line-height: 26px; }
+  .error-page__actions { flex-direction: column; }
+  .error-page__actions .btn { width: 100%; justify-content: center; }
+  .error-page__form { flex-direction: column; }
+  .error-page__lookup { margin-top: 40px; padding: 20px; }
+}
+
+/* Long values (e.g. an email used as the display name) never push other things aside */
+.sidebar__user > .flex-1 { min-width: 0; }
+.sidebar__user-name, .sidebar__user-role { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar__logout { flex: none; }
+.timeline__meta, .break { overflow-wrap: anywhere; }
+.bars__bar--zero { background: var(--slate-200); }
+.bars--empty { height: 120px; }

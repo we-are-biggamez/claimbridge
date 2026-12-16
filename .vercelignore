@@ -1,0 +1,11 @@
+# Never upload these to Vercel
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+media/
+staticfiles/
+__pycache__/
+*.pyc
+.git/

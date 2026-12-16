@@ -48,7 +48,8 @@
     <div class="sidebar__user">
       <span class="avatar avatar--sq">{{ request.user.initials }}</span>
       <div class="flex-1">
-        <div class="sidebar__user-name">{{ request.user.full_name|default:request.user.email }}</div>
+        {# Long emails are cut with "…"; the full value shows on hover. #}
+        <div class="sidebar__user-name" title="{{ request.user.email }}">{{ request.user.full_name|default:request.user.email }}</div>
         <div class="sidebar__user-role">Owner</div>
       </div>
       <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}

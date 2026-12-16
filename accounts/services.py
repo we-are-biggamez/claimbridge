@@ -12,6 +12,7 @@ gets a friendly message.
 
 from django.db import IntegrityError, transaction
 
+from . import emails
 from .models import Organization, Partnership
 
 
@@ -30,7 +31,9 @@ def request_partnership(retailer, manufacturer, message=""):
         raise PartnershipError("You already have a pending or approved connection with this manufacturer.")
     try:
         with transaction.atomic():
-            return Partnership.objects.create(retailer=retailer, manufacturer=manufacturer, message=message[:1000])
+            partnership = Partnership.objects.create(retailer=retailer, manufacturer=manufacturer, message=message[:1000])
+            emails.request_received(partnership)   # sent once the request is saved
+            return partnership
     except IntegrityError:
         raise PartnershipError("You already have a pending or approved connection with this manufacturer.")
 
@@ -41,6 +44,7 @@ def respond(partnership, manufacturer, approve: bool, note=""):
     if partnership.status != Partnership.Status.PENDING:
         raise PartnershipError("Only pending requests can be approved or rejected.")
     partnership.mark(Partnership.Status.APPROVED if approve else Partnership.Status.REJECTED, note)
+    emails.request_answered(partnership)
     return partnership
 
 
@@ -51,6 +55,7 @@ def revoke(partnership, organization, note=""):
     if partnership.status != Partnership.Status.APPROVED:
         raise PartnershipError("Only approved connections can be revoked.")
     partnership.mark(Partnership.Status.REVOKED, note)
+    emails.connection_revoked(partnership, organization)
     return partnership
 
 

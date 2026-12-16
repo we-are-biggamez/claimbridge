@@ -120,7 +120,7 @@ def outbox(request):
     """
     Developer outbox: ONLY available in simulate mode. Shows the text of simulated
     SMS/emails (including OTP codes and delivery links) so the whole flow can be
-    demonstrated on one computer without a real SMS account.
+    tested on one computer without a real SMS account.
     """
     if settings.MESSAGING_MODE == "live":
         raise Http404

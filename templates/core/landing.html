@@ -8,34 +8,41 @@
 {% block title %}Connected warranty for appliance manufacturers and retailers{% endblock %}
 {% block site_content %}
 <section class="hero">
+  {% comment %}
+    Hero. Left: the promise and the two main actions. Right: one real unit's
+    record told visually: a showroom photo, the printed QR sticker that every
+    sold unit gets, and the delivery confirmation that activates its warranty.
+    On phones the photo moves below the actions and the sticker overlaps its
+    bottom edge; the delivery note is hidden there to keep the screen calm.
+  {% endcomment %}
   <div class="container hero__inner">
-    <div class="fade-in">
-      <span class="eyebrow">{% icon "shield-check" 14 %} For appliance manufacturers and their retail partners</span>
-      <h1 class="display">Every appliance sold, verified from factory to front door.</h1>
+    <div class="hero__copy">
+      <!-- <span class="eyebrow">{% icon "shield-check" 14 %} For appliance manufacturers and their retail partners</span> -->
+      <h1 class="display hero__title">Every appliance sold, verified from factory to front door.</h1>
       <p class="hero__lead">ClaimBridge connects manufacturers and approved retailers. Allocate stock, register each sale with a unique product ID, confirm home delivery with the customer’s one-time code, and activate warranties automatically.</p>
       <div class="hero__actions">
         <a class="btn btn--primary btn--lg" href="{% url 'accounts:register_choice' %}">Register your business</a>
         <a class="btn btn--secondary btn--lg" href="{% url 'portal:lookup' %}">{% icon "qr-code" 18 %} Check a product ID</a>
       </div>
-      <div class="trust">
-        <span>{% icon "check" 16 %} No customer account needed</span>
-        <span>{% icon "check" 16 %} OTP-verified home delivery</span>
-        <span>{% icon "check" 16 %} Printable card and QR sticker</span>
-      </div>
+      <ul class="hero__facts">
+        <li>{% icon "check" 16 %} No customer app needed</li>
+        <li>{% icon "check" 16 %} OTP-verified delivery</li>
+        <li>{% icon "check" 16 %} Printable QR stickers</li>
+      </ul>
     </div>
     <div class="hero-visual" aria-hidden="true">
-      <img class="hero-visual__photo" src="{% static 'img/photos/showroom.webp' %}" alt="" width="560" height="520">
-      <div class="float-card float-card--delivery">
-        <span class="float-card__icon">{% icon "check-circle" 20 %}</span>
-        <div><div class="strong small">Delivery verified</div><div class="xs muted">Customer OTP confirmed · 3:12 PM</div></div>
+      <img class="hero-visual__photo" src="{% static 'img/photos/showroom.webp' %}" alt="" width="560" height="560" fetchpriority="high">
+      <div class="hero-note">
+        <span class="hero-note__icon">{% icon "check-circle" 18 %}</span>
+        <div><div class="hero-note__title">Delivery verified</div><div class="hero-note__meta">Customer code confirmed at 3:12 PM</div></div>
       </div>
-      <div class="float-card float-card--id">
-        {% qr_svg demo_qr_url 80 %}
-        <div>
-          <div class="overline">Product ID</div>
-          <div class="id-display">482 017 395 621</div>
-          <div class="xs secondary">Nova Pedestal Fan · NOV-FAN-01</div>
-          <span class="badge badge--green mt-1"><span class="badge__dot"></span>Warranty active</span>
+      <div class="hero-sticker">
+        <div class="hero-sticker__qr">{% qr_svg example_qr_url 76 %}</div>
+        <div class="hero-sticker__body">
+          <div class="hero-sticker__label">Product ID</div>
+          <div class="hero-sticker__id">482 017 395 621</div>
+          <div class="hero-sticker__model">Haier DC Inverter, Haier-DCI-01</div>
+          <span class="badge badge--green"><span class="badge__dot"></span>Warranty active</span>
         </div>
       </div>
     </div>
@@ -134,10 +141,10 @@
         <p>Shared by every unit of a manufacturer’s model. Used for stock allocation and at the point of sale.</p></div>
       <div class="id-row"><div class="id-row__head"><span class="xs">Sold-unit product ID</span><strong>482 017 395 621</strong></div>
         <p>Random, globally unique, 12 digits. Generated only after the sale is saved, then printed on the warranty card and QR sticker.</p></div>
-      <p class="xs ids__note">QR codes open claimbridge.example/p/482017395621 — they never contain a CNIC or an OTP.</p>
+      <p class="xs ids__note">QR codes open {{ site_host }}/p/ followed by the product ID. They never contain a CNIC or an OTP.</p>
     </div>
     <div class="qr-card">
-      {% qr_svg demo_qr_url 176 %}
+      {% qr_svg example_qr_url 176 %}
       <div class="id-display mt-4">482 017 395 621</div>
       <div class="small secondary mt-2">Nova Pedestal Fan · NOV-FAN-01</div>
       <div class="qr-card__hint">{% icon "scan" 14 %} Scan with your phone camera to check warranty</div>

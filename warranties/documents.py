@@ -4,7 +4,7 @@ Printable documents: QR code, warranty card and QR sticker (PRD FR-04).
 How it works
 ------------
 * QR code   The `qrcode` library turns the permanent public URL of a sold unit
-            (e.g. https://claimbridge.example/p/482017395621/) into a black and white
+            (e.g. https://claimbridge.pk/p/482017395621/) into a black and white
             matrix. Any normal phone camera can read it. The URL contains ONLY the
             12-digit unit ID, never a CNIC or OTP.
 * PNG       Pillow draws the card/sticker on a blank high-resolution canvas

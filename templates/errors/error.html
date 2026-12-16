@@ -1,14 +1,38 @@
-{% extends "base.html" %}
+{% extends "layouts/site.html" %}
+{% comment %}
+  404 (page not found) and 403 (no access) pages, inside the normal website
+  header and footer so the visitor is never stranded.
+  Most 404s on ClaimBridge come from a mistyped or old product link, so the
+  page also offers the product ID search straight away.
+  Shown when DJANGO_DEBUG=false. In development preview them at /preview/404/ and /preview/403/.
+{% endcomment %}
 {% load ui %}
 {% block title %}{{ title }}{% endblock %}
-{% block body %}
-<main class="portal" style="display:grid;grid-template-columns:minmax(0,480px);justify-content:center;align-content:center;padding:24px">
-  <div class="card status-hero fade-in" style="max-width:480px;width:100%">
-    <div class="status-hero__icon {% if code == 500 %}status-hero__icon--error{% else %}status-hero__icon--warn{% endif %}">{% if code == 403 %}{% icon "lock" 30 %}{% else %}{% icon "alert" 30 %}{% endif %}</div>
-    <div class="xs muted strong">ERROR {{ code }}</div>
-    <h1 class="mt-2">{{ title }}</h1>
-    <p class="secondary mt-2">{{ text }}</p>
-    <div class="row mt-6" style="justify-content:center"><a class="btn btn--secondary" href="javascript:history.back()">{% icon "arrow-left" 16 %} Go back</a><a class="btn btn--primary" href="/">Home</a></div>
+{% block site_content %}
+<section class="error-page">
+  <div class="container error-page__inner">
+    <div class="error-page__code" aria-hidden="true">{{ code }}</div>
+    <h1 class="error-page__title">{{ title }}</h1>
+    <p class="error-page__text">{{ text }}</p>
+    <div class="error-page__actions">
+      {% if user.is_authenticated and current_org %}
+        <a class="btn btn--primary btn--lg" href="{% url 'dashboard:home' %}">{% icon "dashboard" 18 %} Go to dashboard</a>
+      {% else %}
+        <a class="btn btn--primary btn--lg" href="{% url 'core:landing' %}">Go to home page</a>
+      {% endif %}
+      <a class="btn btn--secondary btn--lg" href="{% url 'core:contact' %}">Contact support</a>
+    </div>
+    {% if code == 404 %}
+      <div class="error-page__lookup">
+        <h2>Looking for a warranty?</h2>
+        <p>Enter the 12-digit product ID printed under the QR code on the product or warranty card.</p>
+        <form method="get" action="{% url 'portal:lookup' %}" class="error-page__form" role="search">
+          <label class="sr-only" for="error-unit-id">Product ID</label>
+          <div class="input-icon flex-1">{% icon "qr-code" 18 %}<input class="input" id="error-unit-id" name="unit_id" placeholder="e.g. 482 017 395 621" inputmode="numeric" autocomplete="off" required></div>
+          <button class="btn btn--primary" style="--h:44px" type="submit">Check product</button>
+        </form>
+      </div>
+    {% endif %}
   </div>
-</main>
+</section>
 {% endblock %}

@@ -16,6 +16,13 @@
     <span class="badge badge--amber"><span class="badge__dot"></span>Pending activation</span>
     {% if verified %}
       <div class="alert alert--success left">{% icon "check-circle" 20 %}<div><div class="alert__title">Email address confirmed</div>You can log in as soon as the business is activated.</div></div>
+    {% elif email_failed %}
+      <div class="alert alert--warning left">{% icon "alert-triangle" 20 %}<div><div class="alert__title">We couldn’t send the verification email</div>Your account is saved. The email server could not be reached, so try “Resend link” in a few minutes. If it keeps failing, contact ClaimBridge support.</div></div>
+      <form method="post" action="{% url 'accounts:resend_verification' %}" class="row row--wrap w-full">{% csrf_token %}
+        <label class="sr-only" for="resend-email-retry">Email</label>
+        <input class="input flex-1" id="resend-email-retry" type="email" name="email" value="{{ email|default:'' }}" required placeholder="you@company.pk">
+        <button class="btn btn--secondary">{% icon "refresh" 18 %} Resend link</button>
+      </form>
     {% else %}
       <div class="alert alert--info left">{% icon "mail" 20 %}<div><div class="alert__title">Confirm your email address</div>We sent a verification link{% if email %} to {{ email }}{% endif %}.{% if debug %} In local development the email is printed in the terminal running <code>manage.py runserver</code>.{% endif %}</div></div>
       <form method="post" action="{% url 'accounts:resend_verification' %}" class="row row--wrap w-full">{% csrf_token %}

@@ -1,0 +1,28 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}
+  Server error page. Deliberately standalone: it uses no layout, no database and
+  no context processors, because the error may have been caused by any of them.
+{% endcomment %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong · ClaimBridge</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="site">
+  <header class="site-nav"><div class="site-nav__inner"><a class="logo" href="/"><img class="logo__mark" src="{% static 'img/logo-mark.svg' %}" alt="" width="36" height="36"><span class="logo__word">Claim<b>Bridge</b></span></a></div></header>
+  <main class="error-page">
+    <div class="container error-page__inner">
+      <div class="error-page__code" aria-hidden="true">500</div>
+      <h1 class="error-page__title">Something went wrong on our side</h1>
+      <p class="error-page__text">Nothing you entered was lost. Try again in a minute. If it keeps happening, tell your ClaimBridge contact what you were doing and the time it happened.</p>
+      <div class="error-page__actions">
+        <a class="btn btn--primary btn--lg" href="/">Go to home page</a>
+        <a class="btn btn--secondary btn--lg" href="javascript:location.reload()">Try again</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

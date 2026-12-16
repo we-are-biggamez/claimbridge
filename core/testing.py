@@ -10,7 +10,7 @@ Every test module builds the same small "world" with make_world():
     Nova Pedestal Fan, SKU NOV-FAN-01, 20 units allocated to City Electronics.
 
 Tests run against a throw-away PostgreSQL test database that Django creates
-and deletes automatically, so they never touch the demo data.
+and deletes automatically, so they never touch real data.
 """
 
 from decimal import Decimal
