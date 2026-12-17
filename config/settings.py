@@ -18,7 +18,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# BASE_DIR is the folder that contains manage.py. Every other path is built from it.
+# BASE_DIR folder contains manage.py. Every other path is built from it.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Read KEY=value pairs from .env into os.environ (does nothing if the file is missing).

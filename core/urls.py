@@ -5,13 +5,13 @@ from . import errors
 
 from . import views
 
-app_name = "core"
+app_name = "core"  # namespace: {% url 'core:<name>' %}
 
 urlpatterns = [
-    path("", views.landing, name="landing"),
-    path("setup-guide/", views.guide, name="guide"),
-    path("privacy/", views.privacy, name="privacy"),
-    path("contact/", views.contact, name="contact"),
+    path("", views.landing, name="landing"),  # home page
+    path("setup-guide/", views.guide, name="guide"),  # setup guide
+    path("privacy/", views.privacy, name="privacy"),  # privacy notice
+    path("contact/", views.contact, name="contact"),  # contact page
 ]
 
 # Development only: Django shows its own technical error pages while DEBUG is on,

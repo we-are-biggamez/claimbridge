@@ -91,7 +91,7 @@ def issue(purpose, target, channel, destination_masked, sender, ip, session_ref=
         return allowed
     ratelimit.hit(f"otp-send-ip:{ip}", settings.OTP_WINDOW_SECONDS)
 
-    code = generate_code()
+    code = generate_code()  # plain code lives only in memory, never saved
     now = timezone.now()
     with transaction.atomic():
         # Invalidate every previous live code for this target (resend / channel switch).
@@ -103,8 +103,8 @@ def issue(purpose, target, channel, destination_masked, sender, ip, session_ref=
             expires_at=now + timedelta(seconds=settings.OTP_EXPIRY_SECONDS),
         )
 
-    result = sender(code)
-    if not result.ok:
+    result = sender(code)  # SMS or email
+    if not result.ok:  # send failed -> kill the code so it can't be used
         challenge.invalidated_at = timezone.now()
         challenge.save(update_fields=["invalidated_at"])
         return OTPResult(False, result.error, challenge)
@@ -133,7 +133,7 @@ def verify(purpose, target, code, ip, session_ref=None) -> OTPResult:
     query = base.select_for_update().filter(consumed_at__isnull=True, invalidated_at__isnull=True)
     if session_ref is not None:
         query = query.filter(session_ref=session_ref)
-    challenge = query.order_by("-created_at").first()
+    challenge = query.order_by("-created_at").first()  # newest live code
 
     if challenge is None:
         return OTPResult(False, "No active code. Please request a new code.")
@@ -145,13 +145,13 @@ def verify(purpose, target, code, ip, session_ref=None) -> OTPResult:
     code = (code or "").strip()
     if not (code.isdigit() and len(code) == settings.OTP_LENGTH) or not constant_time_equals(
             challenge.code_digest, _code_digest(purpose, target.pk, code)):
-        challenge.attempts += 1
+        challenge.attempts += 1  # wrong code -> count it
         challenge.save(update_fields=["attempts"])
         left = settings.OTP_MAX_ATTEMPTS_PER_CODE - challenge.attempts
         msg = "Incorrect code." + (f" {left} attempt{'s' if left != 1 else ''} left." if left > 0 else " Please request a new code.")
         return OTPResult(False, msg, challenge)
 
-    challenge.consumed_at = timezone.now()
+    challenge.consumed_at = timezone.now()  # mark used -> can't be replayed
     challenge.save(update_fields=["consumed_at"])
     return OTPResult(True, "", challenge)
 

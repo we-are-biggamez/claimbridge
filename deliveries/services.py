@@ -11,7 +11,7 @@ Flow
                        up the delivery. Expired, revoked or finished links fail.
 3. send_handover_otp() On arrival, a 6-digit code goes to the CUSTOMER (SMS, or email fallback).
 4. confirm_handover()  The agent types the code. If correct: Delivered, warranty starts.
-5. cancel()            Retailer cancels; link and codes stop working. The sale stays.
+5. cancel()            Retailer cancels; link and codes stop working. The sales stay.
 """
 
 from datetime import timedelta
@@ -42,14 +42,14 @@ def dispatch(delivery: Delivery, contact) -> SendResult:
     """
     if not delivery.is_open:
         raise DeliveryError("Only pending or assigned deliveries can be dispatched.")
-    if contact.retailer_id != delivery.sale.retailer_id:
+    if contact.retailer_id != delivery.order.retailer_id:
         raise DeliveryError("This delivery contact belongs to another retailer.")
 
-    token = new_url_token()
+    token = new_url_token()  # random secret for the URL; only its hash is saved
     link = f"{settings.SITE_URL}{reverse('delivery_agent', args=[token])}"
-    sale = delivery.sale
+    order = delivery.order
     # The SMS deliberately omits the customer address and CNIC (PRD FR-07).
-    text = (f"{sale.retailer.name}: delivery job for {sale.product.name} ({sale.grouped_unit_id}). "
+    text = (f"{order.retailer.name}: delivery job {order.reference} ({delivery.summary}). "
             f"Open your private link: {link} . Link expires in {settings.DELIVERY_LINK_HOURS} hours.")
 
     # Old links and codes become invalid immediately, even before sending.
@@ -58,8 +58,8 @@ def dispatch(delivery: Delivery, contact) -> SendResult:
     delivery.link_digest = token_digest(token)
     delivery.link_expires_at = timezone.now() + timedelta(hours=settings.DELIVERY_LINK_HOURS)
 
-    result = send_sms(sale.retailer, contact.mobile, text, purpose="delivery_link")
-    if result.ok:
+    result = send_sms(order.retailer, contact.mobile, text, purpose="delivery_link")
+    if result.ok:  # rider got the link
         delivery.status = Delivery.Status.ASSIGNED
         delivery.dispatched_at = timezone.now()
         delivery.last_error = ""
@@ -76,14 +76,15 @@ def find_by_token(token: str):
     """Return the delivery for a link token, or None. Used by the public delivery page."""
     if not token or len(token) > 100:
         return None
-    return (Delivery.objects.select_related("sale__product__manufacturer", "sale__retailer", "sale__customer", "contact")
-            .filter(link_digest=token_digest(token)).first())
+    return (Delivery.objects.select_related("order__retailer", "order__customer", "contact")
+            .filter(link_digest=token_digest(token)).first())  # compare hashes, not raw tokens
 
 
 def send_handover_otp(delivery: Delivery, channel: str, ip: str):
     """Send a handover code to the customer's registered mobile (or email fallback)."""
-    customer = delivery.sale.customer
-    retailer = delivery.sale.retailer
+    customer = delivery.order.customer
+    retailer = delivery.order.retailer
+    # the code goes to the CUSTOMER, the rider has to ask them for it
     if channel == OTPChallenge.Channel.EMAIL:
         if not customer.email:
             return otp.OTPResult(False, "No email address was registered for this customer.")
@@ -92,7 +93,7 @@ def send_handover_otp(delivery: Delivery, channel: str, ip: str):
         def sender(code):
             return send_email(retailer, customer.email, f"{retailer.name}: your delivery code",
                               f"Your ClaimBridge delivery confirmation code is {code}. "
-                              f"Share it with the delivery person ONLY after you receive {delivery.sale.product.name}. "
+                              f"Share it with the delivery person ONLY after you receive {delivery.summary}. "
                               f"It expires in 5 minutes.", purpose="delivery_otp")
     else:
         destination = mask_phone(customer.mobile)
@@ -100,9 +101,9 @@ def send_handover_otp(delivery: Delivery, channel: str, ip: str):
         def sender(code):
             return send_sms(retailer, customer.mobile,
                             f"Your {retailer.name} delivery code is {code}. Share it only after you receive "
-                            f"{delivery.sale.product.name}. Valid 5 minutes.", purpose="delivery_otp")
+                            f"{delivery.summary}. Valid 5 minutes.", purpose="delivery_otp")
 
-    return otp.issue(OTPChallenge.Purpose.DELIVERY, delivery, channel, destination, sender, ip)
+    return otp.issue(OTPChallenge.Purpose.DELIVERY, delivery, channel, destination, sender, ip)  # create code + send
 
 
 def confirm_handover(delivery_id: int, code: str, ip: str):
@@ -114,7 +115,7 @@ def confirm_handover(delivery_id: int, code: str, ip: str):
     and the warranty is activated together with the delivery status.
     """
     with transaction.atomic():
-        delivery = Delivery.objects.select_for_update().get(pk=delivery_id)
+        delivery = Delivery.objects.select_for_update().get(pk=delivery_id)  # lock
         if not delivery.link_is_usable:
             return otp.OTPResult(False, "This delivery link is no longer active.")
         result = otp.verify(OTPChallenge.Purpose.DELIVERY, delivery, code, ip)
@@ -127,8 +128,9 @@ def confirm_handover(delivery_id: int, code: str, ip: str):
         # but link_is_usable is now False, so no action can be taken with it any more.
         delivery.last_error = ""
         delivery.save()
-        # Home delivery: coverage starts on the day of verified handover (PRD FR-04).
-        delivery.sale.warranty.activate(timezone.localdate())
+        # Home delivery: coverage of EVERY unit in the bill starts on the day of verified handover (PRD FR-04).
+        for sale in delivery.order.sales.select_related("warranty"):
+            sale.warranty.activate(timezone.localdate())
     return result
 
 
@@ -136,7 +138,7 @@ def cancel(delivery: Delivery, reason: str):
     """Cancel without handover. Stock is NOT restored automatically (PRD FR-05)."""
     if not delivery.is_open:
         raise DeliveryError("Only pending or assigned deliveries can be cancelled.")
-    otp.invalidate_all(OTPChallenge.Purpose.DELIVERY, delivery)
+    otp.invalidate_all(OTPChallenge.Purpose.DELIVERY, delivery)  # old codes stop working
     delivery.status = Delivery.Status.CANCELLED
     delivery.cancelled_at = timezone.now()
     delivery.cancel_reason = reason[:255]
@@ -144,13 +146,13 @@ def cancel(delivery: Delivery, reason: str):
     delivery.save()
 
 
-def create_new_delivery(sale, address=None, map_link=None) -> Delivery:
-    """Arrange a new delivery for a sale whose previous delivery was cancelled."""
-    if not sale.is_delivery:
-        raise DeliveryError("This sale was a store pickup.")
-    if sale.deliveries.filter(status__in=Delivery.OPEN_STATUSES).exists():
-        raise DeliveryError("This sale already has an open delivery.")
-    if sale.deliveries.filter(status=Delivery.Status.DELIVERED).exists():
-        raise DeliveryError("This sale has already been delivered.")
-    return Delivery.objects.create(sale=sale, address=address or sale.delivery_address,
-                                   map_link=map_link if map_link is not None else sale.map_link)
+def create_new_delivery(order, address=None, map_link=None) -> Delivery:
+    """Arrange a new delivery for an order whose previous delivery was cancelled."""
+    if not order.is_delivery:
+        raise DeliveryError("This bill was a store pickup.")
+    if order.deliveries.filter(status__in=Delivery.OPEN_STATUSES).exists():
+        raise DeliveryError("This bill already has an open delivery.")
+    if order.deliveries.filter(status=Delivery.Status.DELIVERED).exists():
+        raise DeliveryError("This bill has already been delivered.")
+    return Delivery.objects.create(order=order, address=address or order.delivery_address,
+                                   map_link=map_link if map_link is not None else order.map_link)

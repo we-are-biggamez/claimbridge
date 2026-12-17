@@ -299,11 +299,8 @@ def sticker_png(sale) -> bytes:
     return _png_bytes(sticker_image(sale))
 
 
-def warranty_card_pdf(sale) -> bytes:
-    """A4 page with the card at its real size (152 x 91 mm) and a cutting guide."""
-    buf = io.BytesIO()
-    c = pdf_canvas.Canvas(buf, pagesize=A4)
-    c.setTitle(f"Warranty card {sale.unit_id}")
+def _draw_card_page(c, sale):
+    """One A4 page with the card at its real size (152 x 91 mm) and a cutting guide."""
     page_w, page_h = A4
     w, h = CARD_W / DPI * 25.4 * mm, CARD_H / DPI * 25.4 * mm
     x, y = (page_w - w) / 2, page_h - h - 30 * mm
@@ -316,17 +313,35 @@ def warranty_card_pdf(sale) -> bytes:
     c.drawCentredString(page_w / 2, y - 10 * mm, "Cut along the dotted line. Keep this card with your purchase receipt.")
     c.drawCentredString(page_w / 2, y - 15 * mm, f"Unit ID {sale.grouped_unit_id}  ·  {sale.public_url}")
     c.showPage()
+
+
+def warranty_cards_pdf(sales, title="Warranty cards") -> bytes:
+    """One PDF with a card page for every unit (used for a whole bill)."""
+    buf = io.BytesIO()
+    c = pdf_canvas.Canvas(buf, pagesize=A4)
+    c.setTitle(title)
+    for sale in sales:
+        _draw_card_page(c, sale)
+    c.save()
+    return buf.getvalue()
+
+
+def warranty_card_pdf(sale) -> bytes:
+    return warranty_cards_pdf([sale], title=f"Warranty card {sale.unit_id}")
+
+
+def stickers_pdf(sales, title="QR stickers") -> bytes:
+    """Sticker-sized pages (50 x 69 mm), one per unit, for label printers."""
+    buf = io.BytesIO()
+    w, h = STICKER_W / DPI * 25.4 * mm, STICKER_H / DPI * 25.4 * mm
+    c = pdf_canvas.Canvas(buf, pagesize=(w, h))
+    c.setTitle(title)
+    for sale in sales:
+        c.drawImage(ImageReader(sticker_image(sale)), 0, 0, width=w, height=h)
+        c.showPage()
     c.save()
     return buf.getvalue()
 
 
 def sticker_pdf(sale) -> bytes:
-    """A PDF page exactly the size of the sticker (50 x 69 mm) for label printers."""
-    buf = io.BytesIO()
-    w, h = STICKER_W / DPI * 25.4 * mm, STICKER_H / DPI * 25.4 * mm
-    c = pdf_canvas.Canvas(buf, pagesize=(w, h))
-    c.setTitle(f"QR sticker {sale.unit_id}")
-    c.drawImage(ImageReader(sticker_image(sale)), 0, 0, width=w, height=h)
-    c.showPage()
-    c.save()
-    return buf.getvalue()
+    return stickers_pdf([sale], title=f"QR sticker {sale.unit_id}")

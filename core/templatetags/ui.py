@@ -81,6 +81,7 @@ ICONS = {
     "lock": ["r 3 11 18 11 2", "M7 11V7a5 5 0 0 1 10 0v4"],
     "key": ["M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z", "c 16.5 7.5 .5"],
     "menu": ["M4 6h16", "M4 12h16", "M4 18h16"],
+    "eye-off": ["M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49", "M14.084 14.158a3 3 0 0 1-4.242-4.242", "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143", "m2 2 20 20"],
     "eye": ["M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0", "c 12 12 3"],
     "edit": ["M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z", "m15 5 4 4"],
     "trash": ["M3 6h18", "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"],
@@ -172,6 +173,17 @@ def pkr(value):
     value = Decimal(value)
     text = intcomma(int(value)) if value == value.to_integral() else intcomma(f"{value:.2f}")
     return f"PKR {text}"
+
+
+@register.filter
+def secret(value, mask="PKR •••••"):
+    """
+    Hide a private amount (cost, profit, sales value) until the owner presses
+    "Show amounts" in the top bar, so a customer at the counter can't read it.
+      {{ order.profit|pkr|secret }}
+    The real value is in the page; static/js/app.js only toggles a class on <body>.
+    """
+    return format_html('<span class="secret" data-mask="{}"><span class="secret__v">{}</span></span>', mask, value)
 
 
 @register.simple_tag(takes_context=True)

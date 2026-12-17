@@ -2,31 +2,28 @@
 {% load ui static %}
 {% block title %}Point of sale{% endblock %}
 {% block page_title %}Point of sale{% endblock %}
-{% block page_subtitle %}One unit per transaction. A unique 12-digit product ID, QR sticker and warranty card are created when you save.{% endblock %}
-{% block page_actions %}<a class="btn btn--secondary" href="{% url 'sales:list' %}">{% icon "history" 18 %} Sales</a>{% endblock %}
+{% block page_subtitle %}Add one or more products to the cart, enter the customer once and save. Every unit gets its own 12-digit product ID, QR sticker and warranty card.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'sales:order_list' %}">{% icon "receipt" 18 %} Bills</a><a class="btn btn--secondary" href="{% url 'sales:list' %}">{% icon "history" 18 %} Sales</a>{% endblock %}
 {% block content %}
 {% if not has_partners %}
 <section class="card">{% url 'accounts:discover' as d_url %}{% include "components/empty.html" with title="Connect with a manufacturer first" text="You can only sell products from manufacturers who have approved your connection and allocated stock to you." action_url=d_url action_label="Discover manufacturers" action_icon="search" %}</section>
 {% else %}
-<div class="stepper"><span class="step is-current"><span class="step__num">1</span>Product</span><span class="step__line"></span><span class="step"><span class="step__num">2</span>Customer</span><span class="step__line"></span><span class="step"><span class="step__num">3</span>Payment & handover</span><span class="step__line"></span><span class="step"><span class="step__num">4</span>Print documents</span></div>
-<form method="post" id="pos-form" data-lookup-url="{% url 'sales:lookup' %}" novalidate>{% csrf_token %}
-  {{ form.idempotency_key }}{{ form.product }}
+<div class="stepper"><span class="step is-current"><span class="step__num">1</span>Products</span><span class="step__line"></span><span class="step"><span class="step__num">2</span>Customer</span><span class="step__line"></span><span class="step"><span class="step__num">3</span>Payment & handover</span><span class="step__line"></span><span class="step"><span class="step__num">4</span>Print documents</span></div>
+{# The cart lives in pos.js; on submit it is written into the hidden "items" field as JSON. #}
+<form method="post" id="pos-form" data-lookup-url="{% url 'sales:lookup' %}" data-cart="{{ cart_json }}" novalidate>{% csrf_token %}
+  {{ form.idempotency_key }}{{ form.items }}
   <div class="grid grid--main-side">
     <div class="stack">
       {% include "components/form_errors.html" %}
-      <section class="card"><div class="card__head"><div><div class="card__title"><span class="chip">1</span> Product</div><div class="card__sub">Select the manufacturer, then type or scan the model SKU / barcode.</div></div></div>
-        <div class="card__body form">
-          <div class="form-grid">
-            {% include "components/field.html" with field=form.manufacturer icon="factory" %}
-            <div class="field{% if form.product.errors %} field--error{% endif %}" style="position:relative">
-              <label class="field__label" for="sku-query">SKU or barcode</label>
-              <div class="input-icon">{% icon "barcode" 18 %}<input id="sku-query" name="sku_query" type="text" autocomplete="off" placeholder="e.g. NOV-FAN-01" value="{{ sku_prefill }}" style="text-transform:uppercase"></div>
-              <span class="field__help">A keyboard-style barcode scanner works here too.</span>
-              {% for e in form.product.errors %}<span class="field__error">{% icon "alert" 14 %} {{ e }}</span>{% endfor %}
-              <div id="sku-suggestions" class="stack stack--sm" style="gap:2px"></div>
-            </div>
+      {% for e in form.items.errors %}<div class="alert alert--error">{% icon "alert" %}<div>{{ e }}</div></div>{% endfor %}
+      <section class="card"><div class="card__head"><div><div class="card__title"><span class="chip">1</span> Products</div><div class="card__sub">Search by product name, model, SKU or scan a barcode. Tap Add to put it in the cart.</div></div></div>
+        <div class="card__body stack stack--sm">
+          <div class="pos-search">
+            <label class="input-icon flex-1">{% icon "search" 18 %}<span class="sr-only">Search products</span><input id="pos-q" class="input" type="search" autocomplete="off" placeholder="e.g. pedestal fan, NPF-18 or NOV-FAN-01" value="{{ prefill_q }}"></label>
+            <select id="pos-manufacturer" class="select" aria-label="Manufacturer" style="width:auto;max-width:220px"><option value="">All manufacturers</option>{% for m in manufacturers %}<option value="{{ m.pk }}">{{ m.name }}</option>{% endfor %}</select>
           </div>
-          <div id="lookup-result" aria-live="polite"></div>
+          <div id="pos-results" class="pos-list" aria-live="polite"><div class="skeleton" style="height:64px"></div></div>
+          <span class="xs muted">A keyboard-style barcode scanner works in the search box: the product is added as soon as the code matches.</span>
         </div></section>
 
       <section class="card"><div class="card__head"><div><div class="card__title"><span class="chip">2</span> Customer</div><div class="card__sub">Used to verify the customer before they can open their warranty or submit a claim.</div></div></div>
@@ -41,7 +38,6 @@
       <section class="card"><div class="card__head"><div class="card__title"><span class="chip">3</span> Payment & handover</div></div>
         <div class="card__body form">
           <div class="form-grid">
-            {% include "components/field.html" with field=form.selling_price icon="wallet" %}
             <div class="field"><span class="field__label">Payment method</span>
               <div class="options" style="grid-template-columns:1fr 1fr">{% for c in form.payment_method %}<label class="option" style="padding:10px 12px">{{ c.tag }}<span class="option__title">{{ c.choice_label }}</span></label>{% endfor %}</div></div>
             <div class="span-2" data-show-when="payment_method=bank_transfer">{% include "components/field.html" with field=form.payment_reference %}</div>
@@ -63,16 +59,18 @@
         </div></section>
     </div>
     <aside class="summary stack">
-      <section class="card"><div class="card__head"><div class="card__title">{% icon "shield" 18 %} What happens on save</div></div>
-        <div class="card__body"><ul class="timeline">
-          <li><span class="timeline__dot"></span><div class="timeline__title">Stock reduced by 1</div><div class="timeline__meta">Locked so two sales can't take the last unit</div></li>
-          <li><span class="timeline__dot"></span><div class="timeline__title">Unique 12-digit ID issued</div><div class="timeline__meta">Random, checked unique by the database</div></li>
-          <li><span class="timeline__dot"></span><div class="timeline__title">Warranty registered</div><div class="timeline__meta">Manufacturer's terms are snapshotted</div></li>
-          <li><span class="timeline__dot"></span><div class="timeline__title">QR sticker & card ready</div><div class="timeline__meta">PDF and PNG, printable any time</div></li>
-        </ul></div>
-        <div class="card__foot"><button class="btn btn--primary btn--lg btn--block" type="submit" data-requires-product>{% icon "check" 18 %} Register sale</button></div>
+      <section class="card"><div class="card__head"><div class="card__title">{% icon "receipt" 18 %} Cart</div><span class="chip" id="cart-count">0 items</span></div>
+        <div class="card__body stack stack--sm">
+          <div id="cart-lines" class="cart"></div>
+          <div id="cart-empty" class="small muted center" style="padding:18px 0">The cart is empty. Add products from the list.</div>
+          <div class="cart-totals">
+            <div class="kv"><span class="kv__k">Customer pays</span><span class="kv__v" id="cart-total" style="font-size:18px">PKR 0</span></div>
+          </div>
+          <p class="xs muted">Prices start at the manufacturer's retail price. Change a price to give a discount.</p>
+        </div>
+        <div class="card__foot"><button class="btn btn--primary btn--lg btn--block" type="submit" id="pos-submit" disabled>{% icon "check" 18 %} Register sale</button></div>
       </section>
-      <p class="xs muted center">Submitting twice never creates a second sale.</p>
+      <p class="xs muted center">Stock is locked while saving, so two counters can't sell the last unit. Submitting twice never creates a second bill.</p>
     </aside>
   </div>
 </form>

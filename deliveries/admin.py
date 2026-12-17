@@ -12,9 +12,9 @@ class DeliveryContactAdmin(admin.ModelAdmin):
 
 @admin.register(Delivery)
 class DeliveryAdmin(admin.ModelAdmin):
-    list_display = ["reference", "sale", "contact", "status", "dispatched_at", "delivered_at"]
+    list_display = ["reference", "order", "contact", "status", "dispatched_at", "delivered_at"]
     list_filter = ["status"]
-    search_fields = ["sale__unit_id", "contact__name"]
+    search_fields = ["order__sales__unit_id", "contact__name"]
     # Status changes only through the OTP flow: "no manual success override" (PRD FR-05).
     readonly_fields = ["status", "link_digest", "link_expires_at", "dispatched_at", "delivered_at", "delivered_by_name", "cancelled_at"]
 

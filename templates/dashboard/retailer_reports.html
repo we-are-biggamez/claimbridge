@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Sales & profit report{% endblock %}
+{% block page_subtitle %}Profit = what customers paid − the manufacturer's price to you, for every unit sold in the period.{% endblock %}
+{% block page_actions %}<div class="segmented"><a class="{% if days == 30 %}is-active{% endif %}" href="?days=30">30 days</a><a class="{% if days == 90 %}is-active{% endif %}" href="?days=90">90 days</a><a class="{% if days == 365 %}is-active{% endif %}" href="?days=365">12 months</a></div><button class="btn btn--secondary no-print" data-print>{% icon "printer" 18 %} Print</button>{% endblock %}
+{% block content %}
+{% if no_cost %}<div class="alert alert--warning" style="margin-bottom:16px">{% icon "alert" 18 %}<div>{{ no_cost }} unit{{ no_cost|pluralize }} in this period {{ no_cost|pluralize:"was,were" }} sold before the manufacturer set a price to retailer, so {{ no_cost|pluralize:"its,their" }} cost is recorded as PKR 0 and the profit below is too high for {{ no_cost|pluralize:"it,them" }}.</div></div>{% endif %}
+<section class="stats">
+  <div class="stat"><div class="stat__top"><span class="stat__label">Sales value</span><span class="stat__icon">{% icon "wallet" 18 %}</span></div><div class="stat__value">{{ revenue|pkr|secret }}</div><span class="stat__meta">{{ total_sales }} unit{{ total_sales|pluralize }} in {{ bills }} bill{{ bills|pluralize }}</span></div>
+  <div class="stat"><div class="stat__top"><span class="stat__label">Cost of goods</span><span class="stat__icon stat__icon--blue">{% icon "package" 18 %}</span></div><div class="stat__value">{{ cost|pkr|secret }}</div><span class="stat__meta">paid to manufacturers</span></div>
+  <div class="stat"><div class="stat__top"><span class="stat__label">Profit</span><span class="stat__icon">{% icon "trending-up" 18 %}</span></div><div class="stat__value {% if profit < 0 %}text-red{% else %}text-green{% endif %}">{{ profit|pkr|secret }}</div><span class="stat__meta">{{ margin|stringformat:"s"|add:"%"|secret:"••%" }} of sales value</span></div>
+</section>
+<div class="grid grid--2">
+  <section class="card"><div class="card__head"><div class="card__title">Units sold per month</div></div><div class="card__body">{% include "dashboard/_chart.html" %}</div></section>
+  <section class="card"><div class="card__head"><div class="card__title">Profit by manufacturer</div></div><div class="card__body">
+    {% for r in by_manufacturer %}<div class="hbar"><span><span class="strong">{{ r.product__manufacturer__name }}</span><br><span class="xs muted">{{ r.n }} unit{{ r.n|pluralize }} · {{ r.revenue|pkr|secret }} sales</span></span><div class="hbar__track"><div class="hbar__fill" style="width:{{ r.pct }}%"></div></div><span class="hbar__num nowrap">{{ r.profit|pkr|secret }}</span></div>
+    {% empty %}<p class="small muted">No sales in this period.</p>{% endfor %}</div></section>
+</div>
+<section class="card mt-6"><div class="card__head"><div class="card__title">Profit by product</div></div>
+  {% if by_product %}<div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th class="num">Units</th><th class="num">Sales value</th><th class="num">Cost</th><th class="num">Profit</th></tr></thead><tbody>
+  {% for r in by_product %}<tr><td><div class="cell-main">{{ r.product__name }}</div><span class="sku">{{ r.product__sku }}</span></td><td class="num">{{ r.n }}</td><td class="num nowrap">{{ r.revenue|pkr|secret }}</td><td class="num nowrap muted">{{ r.cost|pkr|secret }}</td><td class="num nowrap strong {% if r.profit < 0 %}text-red{% else %}text-green{% endif %}">{{ r.profit|pkr|secret }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="card__body small muted">No sales in this period.</div>{% endif %}</section>
+{% endblock %}

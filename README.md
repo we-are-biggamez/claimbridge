@@ -91,9 +91,9 @@ python manage.py makemigrations --check --dry-run
 python manage.py test --noinput
 ```
 
-The test suite (66 tests) runs on a temporary PostgreSQL database that Django creates and deletes. It covers
+The test suite (83 tests) runs on a temporary PostgreSQL database that Django creates and deletes. It covers
 registration and verification, role restrictions, data isolation, partnerships, stock, the sale transaction
-(including a real two-thread race for the last unit), unit-ID collisions, documents, delivery OTP, the
+(multi-product carts, price and profit snapshots, and a real two-thread race for the last unit), unit-ID collisions, documents, delivery OTP, the
 customer portal and the claims lifecycle.
 
 ## Main URLs
@@ -106,7 +106,9 @@ customer portal and the claims lifecycle.
 | `/catalog/products/`, `/catalog/inventory/` | manufacturer    | Products, categories, stock allocation                        |
 | `/accounts/partners/`                       | manufacturer    | Retailer connection requests                                  |
 | `/accounts/manufacturers/`                  | retailer        | Discover manufacturers, request a connection                  |
-| `/sales/new/`                               | retailer        | Point of sale                                                 |
+| `/sales/new/`                               | retailer        | Point of sale (product list, search, cart)                    |
+| `/sales/bills/`                             | retailer        | Bills & profit; each bill prints cards, stickers and the bill |
+| `/dashboard/reports/`                       | both            | Reports (retailer: sales, cost, profit)                       |
 | `/sales/`                                   | both            | Registered units                                              |
 | `/deliveries/`                              | both            | Home deliveries                                               |
 | `/warranties/claims/`                       | both            | Claims (manufacturer decides, retailer follows)               |

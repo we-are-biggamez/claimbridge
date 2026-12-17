@@ -40,6 +40,7 @@ def get_settings(retailer) -> RetailerMessagingSettings:
 
 
 def _record(retailer, purpose, channel, recipient, status, provider_message="", body=""):
+    # store a masked recipient; full text only kept in simulate mode (for the dev outbox)
     masked = mask_phone(recipient) if channel == "sms" else mask_email(recipient)
     simulate = status == MessageAttempt.Status.SIMULATED
     MessageAttempt.objects.create(
@@ -60,35 +61,35 @@ def send_sms(retailer, to_number: str, text: str, purpose: str) -> SendResult:
     only means the provider accepted the message, not that a product was handed over.
     """
     cfg = get_settings(retailer)
-    if not cfg.sms_configured:
+    if not cfg.sms_configured:  # shop hasn't added its Veevo Tech key
         _record(retailer, purpose, "sms", to_number, MessageAttempt.Status.FAILED, "SMS is not configured")
         return SendResult(False, "SMS is not configured. Add your Veevo Tech API key in Settings → Integrations.")
 
-    if settings.MESSAGING_MODE != "live":
+    if settings.MESSAGING_MODE != "live":  # simulate: save it, don't send
         _record(retailer, purpose, "sms", to_number, MessageAttempt.Status.SIMULATED, "Simulated (local mode)", text)
         return SendResult(True)
 
-    payload = {
-        "hash": cfg.get_sms_api_key(),
+    payload = {  # Veevo Tech form fields
+        "hash": cfg.get_sms_api_key(),  # decrypted only right here
         "receivernum": to_number,
         "sendernum": cfg.sms_sender_id or "Default",
         "textmessage": text,
     }
     try:
-        response = requests.post(settings.VEEVO_SMS_URL, data=payload, timeout=15)
+        response = requests.post(settings.VEEVO_SMS_URL, data=payload, timeout=15)  # like axios.post
         data = {}
         try:
             data = response.json()
         except ValueError:
             pass
         status = str(data.get("STATUS", "")).upper()
-        if response.ok and status in {"SUCCESSFUL", "SUCCESS", "OK"}:
+        if response.ok and status in {"SUCCESSFUL", "SUCCESS", "OK"}:  # provider accepted it
             _record(retailer, purpose, "sms", to_number, MessageAttempt.Status.SENT, str(data.get("MESSAGE_ID", "accepted")))
             return SendResult(True)
         reason = str(data.get("ERROR_DESCRIPTION") or data.get("MESSAGE") or f"HTTP {response.status_code}")
         _record(retailer, purpose, "sms", to_number, MessageAttempt.Status.FAILED, reason)
         return SendResult(False, f"SMS provider error: {reason}")
-    except requests.RequestException as exc:
+    except requests.RequestException as exc:  # timeout / no network
         _record(retailer, purpose, "sms", to_number, MessageAttempt.Status.FAILED, exc.__class__.__name__)
         return SendResult(False, "Could not reach the SMS provider. Please try again.")
 
@@ -115,6 +116,7 @@ def send_email(retailer, to_email: str, subject: str, body: str, purpose: str, a
     if cfg.smtp_port not in settings.ALLOWED_SMTP_PORTS:
         return SendResult(False, "SMTP port must be 587 (STARTTLS) or 465 (SSL).")
     try:
+        # SMTP connection with the shop's own server and password
         connection = get_connection(
             "django.core.mail.backends.smtp.EmailBackend",
             host=cfg.smtp_host, port=cfg.smtp_port, username=cfg.smtp_username,
@@ -122,7 +124,7 @@ def send_email(retailer, to_email: str, subject: str, body: str, purpose: str, a
             timeout=15, fail_silently=False,
         )
         message = EmailMessage(subject, body, f"{retailer.name} <{cfg.smtp_from_email}>", [to_email], connection=connection)
-        for name, content, mimetype in attachments or []:
+        for name, content, mimetype in attachments or []:  # e.g. warranty card PDF
             message.attach(name, content, mimetype)
         message.send()
         _record(retailer, purpose, "email", to_email, MessageAttempt.Status.SENT, "accepted")

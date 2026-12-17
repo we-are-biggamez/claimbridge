@@ -17,6 +17,7 @@
  *   .otp inputs                  6 boxes that behave like one code field
  *   data-mirror="#id"            copies a field's value into another element (live preview)
  *   data-counter="#id"           shows "123 / 1,000 characters" for a textarea with maxlength
+ *   data-money-toggle            shows/hides private amounts (.secret: cost, profit, sales totals)
  *
  * Forms automatically disable their submit button after the first click to
  * prevent duplicate submissions (the server also protects against this).
@@ -142,6 +143,28 @@
     }
     if (e.target.closest("[data-print]")) window.print();
   });
+
+  // Private amounts: hidden on every page until the owner presses the eye button.
+  // Remembered only for this browser tab (sessionStorage) and hidden again after 2 minutes,
+  // so a screen left open at the counter does not keep showing profit.
+  const moneyBtn = $("[data-money-toggle]");
+  if (moneyBtn && $(".secret")) {
+    moneyBtn.hidden = false;
+    let hideTimer;
+    const setMoney = (show) => {
+      document.body.classList.toggle("money-shown", show);
+      moneyBtn.setAttribute("aria-pressed", String(show));
+      moneyBtn.title = show ? "Hide amounts" : "Show amounts";
+      moneyBtn.setAttribute("aria-label", show ? "Hide cost and profit" : "Show cost and profit");
+      try { show ? sessionStorage.setItem("cb-money", "1") : sessionStorage.removeItem("cb-money"); } catch (err) { /* private mode */ }
+      clearTimeout(hideTimer);
+      if (show) hideTimer = setTimeout(() => setMoney(false), 120000);
+    };
+    let remembered = false;
+    try { remembered = sessionStorage.getItem("cb-money") === "1"; } catch (err) { /* private mode */ }
+    setMoney(remembered);
+    moneyBtn.addEventListener("click", () => setMoney(!document.body.classList.contains("money-shown")));
+  }
   $$("[data-autosubmit]").forEach((form) => {
     form.addEventListener("change", (e) => { if (e.target.matches("select, input[type=radio], input[type=date]")) form.submit(); });
   });

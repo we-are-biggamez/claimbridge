@@ -46,6 +46,14 @@
       </div>
     </div></section>
     <section class="card"><div class="card__body">
+      <div class="card__title">Pricing (PKR)</div>
+      <div class="card__sub mb-4">The retailer's profit per unit = retail price − price to retailer. Each sale keeps the price that applied on that day.</div>
+      <div class="form-grid">
+        {% include "components/field.html" with field=form.trade_price icon="banknote" %}
+        {% include "components/field.html" with field=form.retail_price icon="tag" %}
+      </div>
+    </div></section>
+    <section class="card"><div class="card__body">
       <div class="card__title">Warranty</div>
       <div class="card__sub mb-4">These terms are copied into each warranty when a sale is recorded. Editing them later affects future sales only.</div>
       <div class="form-grid">

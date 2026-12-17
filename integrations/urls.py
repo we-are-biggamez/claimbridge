@@ -4,12 +4,12 @@ from django.urls import path
 
 from . import views
 
-app_name = "integrations"
+app_name = "integrations"  # namespace: {% url 'integrations:<name>' %}
 
 urlpatterns = [
-    path("", views.settings_page, name="settings"),
-    path("test-sms/", views.test_sms, name="test_sms"),
-    path("test-email/", views.test_email, name="test_email"),
-    path("messages/", views.message_log, name="log"),
-    path("outbox/", views.outbox, name="outbox"),
+    path("", views.settings_page, name="settings"),  # shop's SMS + SMTP settings
+    path("test-sms/", views.test_sms, name="test_sms"),  # POST: send a test SMS
+    path("test-email/", views.test_email, name="test_email"),  # POST: send a test email
+    path("messages/", views.message_log, name="log"),  # every SMS/email attempt
+    path("outbox/", views.outbox, name="outbox"),  # dev outbox (MESSAGING_MODE=simulate)
 ]

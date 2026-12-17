@@ -5,7 +5,7 @@
 <section class="card status-hero">
   <div class="status-hero__icon">{% icon "check" 34 %}</div>
   <h1>Delivery confirmed</h1>
-  <p class="secondary mt-2">{{ delivery.sale.product.name }} was handed over on {{ delivery.delivered_at|date:"j M Y, H:i" }}. The customer's warranty is now active.</p>
+  <p class="secondary mt-2">{{ delivery.summary }} was handed over on {{ delivery.delivered_at|date:"j M Y, H:i" }}. The customer's warranties are now active.</p>
   <p class="xs muted mt-4">This link is now closed. You can close this page.</p>
 </section>
 {% endblock %}

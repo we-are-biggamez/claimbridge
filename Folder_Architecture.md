@@ -41,7 +41,7 @@ claimbridge/
 └── static/
     ├── css/app.css           Design system (tokens, components, responsive rules)
     ├── js/app.js             Behaviour for data-* attributes (toasts, modals, confirm, OTP…)
-    ├── js/pos.js             SKU lookup with fetch()
+    ├── js/pos.js             POS product list, search and cart (fetch + hidden JSON field)
     └── fonts/                Inter and Manrope (SIL Open Font License)
 ```
 
@@ -51,12 +51,15 @@ claimbridge/
 2. `config/urls.py` → `sales/urls.py` → `sales.views.pos`.
 3. `@retailer_required` (from `core/access.py`) checks login, verified business and the retailer role,
    and sets `request.org`.
-4. `POSForm` (`sales/forms.py`) validates: CNIC has 13 digits, mobile is Pakistani, consent ticked,
-   bank transfers have a reference, deliveries have an address.
-5. The view calls `sales.services.register_sale(...)`, which does everything in one transaction.
-6. On success the view queues messages (`_after_sale`: SMS to delivery person, warranty email) and
-   redirects to the success page (Post/Redirect/Get, so refresh does not resubmit).
-7. The template `sales/success.html` shows the unit ID, QR sticker and card download buttons.
+4. `POSForm` (`sales/forms.py`) validates: the cart (`items`, a JSON list of product, quantity and
+   price that `static/js/pos.js` wrote) only holds products this shop has in stock, CNIC has 13 digits,
+   mobile is Pakistani, consent ticked, bank transfers have a reference, deliveries have an address.
+5. The view calls `sales.services.register_order(...)`, which does everything in one transaction:
+   one `Order` (the bill) and one `Sale` + `Warranty` per unit.
+6. On success the view queues messages (`_after_sale`: SMS to delivery person, one warranty email with
+   every card attached) and redirects to the bill page (Post/Redirect/Get, so refresh does not resubmit).
+7. The template `sales/order.html` lists every unit with its QR sticker and card, plus one-click PDFs
+   for all stickers, all cards and the printable customer bill (`sales/bill.html`).
 
 Every other page follows the same pattern: **decorator → form → service → message → redirect**.
 

@@ -881,3 +881,38 @@ html, body { max-width: 100%; overflow-x: clip; }
 .timeline__meta, .break { overflow-wrap: anywhere; }
 .bars__bar--zero { background: var(--slate-200); }
 .bars--empty { height: 120px; }
+
+/* POS product browser + cart ------------------------------------------------ */
+.text-green { color: var(--green-700); }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-search { display: flex; gap: 10px; flex-wrap: wrap; }
+.pos-list { display: flex; flex-direction: column; gap: 6px; max-height: 440px; overflow-y: auto; padding-right: 2px; }
+.pos-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.pos-row:hover { border-color: var(--teal-200); }
+.pos-row.is-out { background: var(--slate-50); opacity: .75; }
+.pos-row .thumb, .pos-row .thumb-ph { width: 44px; height: 44px; }
+.cart { display: flex; flex-direction: column; gap: 10px; }
+.cart-line { padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--slate-50); }
+.cart-totals { border-top: 1px dashed var(--border-strong); padding-top: 10px; }
+.qty { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; height: 36px; overflow: hidden; }
+.qty button { width: 32px; height: 100%; border: 0; background: transparent; font-size: 18px; color: var(--text-secondary); cursor: pointer; }
+.qty button:hover:not(:disabled) { background: var(--slate-100); }
+.qty button:disabled { opacity: .35; cursor: not-allowed; }
+.qty input { width: 42px; border: 0; text-align: center; font-weight: 700; font-size: 14px; -moz-appearance: textfield; }
+.qty input::-webkit-outer-spin-button, .qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+@media (max-width: 560px) {
+  .pos-row { flex-wrap: wrap; }
+  .pos-row > .flex-1 { flex: 1 1 calc(100% - 60px); }   /* name gets the whole first line */
+  .pos-row > .right { margin-left: 56px; text-align: left; }
+  .pos-row > [data-add] { margin-left: auto; }
+}
+
+/* Private amounts (|secret filter): masked until "Show amounts" is pressed */
+.secret { white-space: nowrap; }
+body:not(.money-shown) .secret__v { display: none; }
+body:not(.money-shown) .secret::before { content: attr(data-mask); color: var(--text-muted); letter-spacing: 1px; }
+.money-toggle__hide { display: none; }
+body.money-shown .money-toggle__show { display: none; }
+body.money-shown .money-toggle__hide { display: inline-flex; }
+body.money-shown .money-toggle { background: var(--teal-50); color: var(--teal-700); }
+@media print { body:not(.money-shown) .secret::before { content: "—"; } }

@@ -17,12 +17,13 @@
     <select class="select input--sm" name="availability" style="width:auto" aria-label="Availability"><option value="">Any availability</option><option value="in" {% if availability == 'in' %}selected{% endif %}>In stock</option><option value="out" {% if availability == 'out' %}selected{% endif %}>Out of stock</option></select>
   </form>
   {% if page_obj.object_list %}
-  <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>SKU</th><th>Manufacturer</th><th class="num">Warranty</th><th class="num">Allocated</th><th class="num">Sold</th><th class="num">Available</th><th></th></tr></thead><tbody>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>SKU</th><th>Manufacturer</th><th class="num">Your cost</th><th class="num">Retail price</th><th class="num">Margin</th><th class="num">Allocated</th><th class="num">Sold</th><th class="num">Available</th><th></th></tr></thead><tbody>
     {% for s in page_obj %}<tr>
       <td><div class="cell-media">{% include "components/product_thumb.html" with product=s.product %}<div><div class="cell-main">{{ s.product.name }}</div><div class="cell-sub">{{ s.product.model_name }}</div></div></div></td>
-      <td><span class="sku">{{ s.product.sku }}</span></td><td>{{ s.product.manufacturer.name }}</td><td class="num">{{ s.product.warranty_months }} mo</td>
+      <td><span class="sku">{{ s.product.sku }}</span></td><td>{{ s.product.manufacturer.name }}</td><td class="num nowrap">{{ s.product.trade_price|pkr|secret }}</td><td class="num nowrap">{{ s.product.retail_price|pkr }}</td>
+      <td class="num nowrap {% if s.product.retailer_margin < 0 %}text-red{% else %}text-green{% endif %}">{{ s.product.retailer_margin|pkr|secret }}</td>
       <td class="num">{{ s.allocated }}</td><td class="num">{{ s.sold }}</td><td class="num strong {% if s.available == 0 %}text-red{% endif %}">{{ s.available }}</td>
-      <td class="right">{% if s.can_sell %}<a class="btn btn--soft btn--sm" href="{% url 'sales:pos' %}?manufacturer={{ s.product.manufacturer_id }}&sku={{ s.product.sku }}">Sell</a>{% elif s.available == 0 %}{% status_badge "cancelled" "Out of stock" %}{% else %}{% status_badge "revoked" "Not sellable" %}{% endif %}</td>
+      <td class="right">{% if s.can_sell %}<a class="btn btn--soft btn--sm" href="{% url 'sales:pos' %}?sku={{ s.product.sku }}">Sell</a>{% elif s.available == 0 %}{% status_badge "cancelled" "Out of stock" %}{% else %}{% status_badge "revoked" "Not sellable" %}{% endif %}</td>
     </tr>{% endfor %}</tbody></table></div>
   {% include "components/pagination.html" %}
   {% else %}

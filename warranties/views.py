@@ -34,6 +34,7 @@ def search(request):
     q = request.GET.get("q", "").strip()
     customer_id = request.GET.get("customer")
     results, searched_by, error = None, None, None
+    # only this shop's sales, never other retailers'
     base = Sale.objects.filter(retailer=org).select_related("product__manufacturer", "customer", "warranty")
     if customer_id:
         results = base.filter(customer_id=customer_id)
@@ -41,15 +42,15 @@ def search(request):
     elif q:
         key = f"cnic-search:{org.pk}"
         digits = q.replace(" ", "").replace("-", "")
-        if len(digits) == 12 and digits.isdigit():
+        if len(digits) == 12 and digits.isdigit():  # 12 digits = unit ID
             results, searched_by = base.filter(unit_id=digits), "unit"
-        elif len(digits) == 13 and digits.isdigit():
+        elif len(digits) == 13 and digits.isdigit():  # 13 digits = CNIC -> compare hashes
             if ratelimit.is_limited(key, 60):
                 error = "Too many CNIC searches. Please wait a few minutes."
             else:
                 ratelimit.hit(key, 600)
                 results, searched_by = base.filter(customer__cnic_digest=cnic_digest(normalize_cnic(digits))), "cnic"
-        else:
+        else:  # anything else: name or SKU
             results, searched_by = base.filter(Q(customer__full_name__icontains=q) | Q(product__sku__iexact=q)), "text"
     customer = Customer.objects.filter(pk=customer_id, retailer=org).first() if customer_id else None
     return render(request, "warranties/search.html", {"q": q, "results": results, "searched_by": searched_by,
@@ -60,7 +61,9 @@ def search(request):
 def claim_list(request):
     org = request.org
     qs = Claim.objects.select_related("warranty__sale__product", "warranty__sale__retailer", "warranty__sale__customer")
+    # retailer sees claims on its sales, manufacturer sees claims on its products
     qs = qs.filter(warranty__sale__retailer=org) if org.is_retailer else qs.filter(warranty__sale__product__manufacturer=org)
+    # numbers shown on the status filter tabs
     counts = {s: qs.filter(status=s).count() for s in Claim.Status.values}
     status = request.GET.get("status", "")
     if status == "open":
@@ -77,6 +80,7 @@ def claim_list(request):
 
 
 def _claim_for(request, pk):
+    # fetch a claim only if it belongs to the logged-in business, else 404
     org = request.org
     qs = Claim.objects.select_related("warranty__sale__product__manufacturer", "warranty__sale__retailer", "warranty__sale__customer")
     if org.is_retailer:
@@ -87,6 +91,7 @@ def _claim_for(request, pk):
 @business_required
 def claim_detail(request, pk):
     claim = _claim_for(request, pk)
+    # only the manufacturer can change status, and only while the claim is open
     form = ClaimStatusForm(claim=claim) if request.org.is_manufacturer and claim.is_open else None
     return render(request, "warranties/claim_detail.html", {"claim": claim, "sale": claim.warranty.sale, "form": form,
                                                             "events": claim.events.select_related("actor")})
@@ -99,12 +104,13 @@ def claim_update(request, pk):
     form = ClaimStatusForm(request.POST, claim=claim)
     if form.is_valid():
         try:
+            # business rules (allowed transitions, reason on reject) live in the service
             services.update_claim_status(claim, request.org, form.cleaned_data["status"], form.cleaned_data["note"], request.user)
             messages.success(request, f"{claim.reference} marked as {claim.get_status_display().lower()}.")
             return redirect("warranties:claim_detail", pk=pk)
         except services.ClaimError as exc:
             messages.error(request, str(exc))
-    else:
+    else:  # show form errors as flash messages
         for errors in form.errors.values():
             for e in errors:
                 messages.error(request, e)
@@ -117,4 +123,5 @@ def claim_attachment(request, pk):
     claim = _claim_for(request, pk)
     if not claim.attachment:
         raise Http404
+    # stream the file through Django so the access check above always runs
     return FileResponse(claim.attachment.open("rb"), as_attachment=False, filename=claim.attachment.name.rsplit("/", 1)[-1])

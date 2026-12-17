@@ -9,11 +9,12 @@ from accounts.services import approved_retailers
 from .models import Category, ProductModel
 
 
+# ModelForm = form generated from the model's fields; form.save() writes the row
 class ProductForm(forms.ModelForm):
     class Meta:
         model = ProductModel
         fields = ["name", "model_name", "sku", "category", "barcode", "description", "image",
-                  "warranty_months", "coverage_terms", "is_active"]
+                  "warranty_months", "coverage_terms", "trade_price", "retail_price", "is_active"]
         labels = {"name": "Product name", "sku": "Model SKU", "warranty_months": "Warranty duration (months)",
                   "is_active": "Active (can be allocated and sold)"}
         widgets = {
@@ -32,6 +33,8 @@ class ProductForm(forms.ModelForm):
             "is_active": forms.CheckboxInput(attrs={"data-badge-toggle": "#pv-status"}),
         }
         help_texts = {
+            "trade_price": "What the retailer pays you for one unit. Their cost.",
+            "retail_price": "Suggested price for the customer. Filled in on the shop's POS; the shop may discount it.",
             "sku": "Unique within your business. Printed on packaging barcodes.",
             "warranty_months": "Calendar months. Coverage starts at pickup or verified delivery.",
         }
@@ -55,6 +58,14 @@ class ProductForm(forms.ModelForm):
         if clash.exists():
             raise forms.ValidationError("You already have a product with this SKU.")
         return sku
+
+    def clean(self):
+        data = super().clean()
+        trade, retail = data.get("trade_price"), data.get("retail_price")
+        # a retail price below the price to retailer means the shop loses money on every unit
+        if trade is not None and retail is not None and retail and retail < trade:
+            self.add_error("retail_price", "The retail price is lower than the price to retailer, so shops would sell at a loss.")
+        return data
 
     def clean_warranty_months(self):
         value = self.cleaned_data["warranty_months"]
@@ -80,6 +91,7 @@ class CategoryForm(forms.ModelForm):
         return name
 
 
+# plain Form (not tied to one model); the view passes cleaned_data to the service
 class AllocationForm(forms.Form):
     retailer = forms.ModelChoiceField(queryset=Organization.objects.none(), empty_label="Select an approved retailer")
     product = forms.ModelChoiceField(queryset=ProductModel.objects.none(), empty_label="Select a product (SKU)")
@@ -90,7 +102,7 @@ class AllocationForm(forms.Form):
 
     def __init__(self, *args, manufacturer=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["retailer"].queryset = approved_retailers(manufacturer).order_by("name")
+        self.fields["retailer"].queryset = approved_retailers(manufacturer).order_by("name")  # only approved shops in the dropdown
         self.fields["retailer"].label_from_instance = lambda org: f"{org.name}" + (f" · {org.city}" if org.city else "")
         self.fields["product"].queryset = ProductModel.objects.filter(manufacturer=manufacturer, is_active=True)
         self.fields["product"].label_from_instance = lambda p: f"{p.sku} · {p.name}"
@@ -102,5 +114,6 @@ class AdjustmentForm(forms.Form):
     reason = forms.CharField(max_length=255, widget=forms.TextInput(attrs={"placeholder": "e.g. 2 units returned damaged in transit"}))
 
     def signed_change(self):
+        # 'remove 3' -> -3, 'add 3' -> +3
         q = self.cleaned_data["quantity"]
         return q if self.cleaned_data["direction"] == "add" else -q

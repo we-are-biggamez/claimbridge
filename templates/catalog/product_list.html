@@ -28,18 +28,19 @@
         <div class="overline">{{ p.category|default:"Uncategorised" }}</div>
         <div class="product-card__name">{{ p.name }}</div>
         <div class="small secondary">SKU {{ p.sku }}</div>
+        <div class="small"><span class="strong">{{ p.retail_price|pkr }}</span> <span class="muted">retail · {{ p.trade_price|pkr }} to retailer</span></div>
         <div class="product-card__foot"><span>{{ p.warranty_months }}-month warranty</span>{% if p.is_active %}{% status_badge "active" %}{% else %}{% status_badge "draft" "Draft" %}{% endif %}</div>
       </div>
     </a>{% endfor %}</div>
   {% if page_obj.has_other_pages %}<section class="card mt-6">{% include "components/pagination.html" %}</section>{% endif %}
   {% else %}
   <section class="card"><div class="table-wrap"><table class="table">
-    <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th class="num">Warranty</th><th class="num">Retailers</th><th class="num">Sold</th><th class="num">Available</th><th>Status</th></tr></thead>
+    <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th class="num">Warranty</th><th class="num">To retailer</th><th class="num">Retail</th><th class="num">Retailers</th><th class="num">Sold</th><th class="num">Available</th><th>Status</th></tr></thead>
     <tbody>{% for p in page_obj %}
       <tr data-href="{{ p.get_absolute_url }}">
         <td><div class="cell-media">{% include "components/product_thumb.html" with product=p %}<div><div class="cell-main">{{ p.name }}</div><div class="cell-sub">{{ p.model_name }}</div></div></div></td>
         <td><span class="sku">{{ p.sku }}</span></td><td>{{ p.category|default:"—" }}</td>
-        <td class="num">{{ p.warranty_months }} mo</td><td class="num">{{ p.retailer_count }}</td>
+        <td class="num">{{ p.warranty_months }} mo</td><td class="num nowrap">{{ p.trade_price|pkr }}</td><td class="num nowrap">{{ p.retail_price|pkr }}</td><td class="num">{{ p.retailer_count }}</td>
         <td class="num">{{ p.units_sold|default:0 }}</td><td class="num">{{ p.units_available|default:0 }}</td>
         <td>{% if p.is_active %}{% status_badge "active" %}{% else %}{% status_badge "draft" "Draft" %}{% endif %}</td>
       </tr>{% endfor %}</tbody></table></div>

@@ -48,6 +48,7 @@ def make_world(stock=20):
     fans = Category.objects.create(manufacturer=nova, name="Fans")
     fan = ProductModel.objects.create(manufacturer=nova, category=fans, name="Nova Pedestal Fan",
                                       model_name="NPF-18 Breeze", sku="NOV-FAN-01", warranty_months=12,
+                                      trade_price=Decimal("15000"), retail_price=Decimal("18500"),
                                       coverage_terms="Motor and parts for 12 months.")
     # Messaging is simulated during tests (MESSAGING_MODE != "live"), but the retailer
     # still needs an SMS key saved, exactly like a real retailer would.

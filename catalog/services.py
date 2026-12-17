@@ -21,6 +21,7 @@ class StockError(Exception):
 
 
 def allocate_stock(*, manufacturer, retailer, product, quantity, user, note=""):
+    # validate first, then change stock inside a transaction
     if product.manufacturer_id != manufacturer.pk:
         raise StockError("You can only allocate your own products.")
     if not product.is_active:
@@ -34,11 +35,12 @@ def allocate_stock(*, manufacturer, retailer, product, quantity, user, note=""):
         stock, _ = RetailStock.objects.select_for_update().get_or_create(retailer=retailer, product=product)
         # get_or_create + select_for_update: re-read the row with a lock if it already existed
         stock = RetailStock.objects.select_for_update().get(pk=stock.pk)
-        stock.allocated += quantity
-        stock.available += quantity
+        stock.allocated += quantity  # total ever supplied
+        stock.available += quantity  # what the shop can still sell
         stock.save(update_fields=["allocated", "available", "updated_at"])
         StockMovement.objects.create(stock=stock, kind=StockMovement.Kind.ALLOCATION, quantity=quantity,
                                      available_after=stock.available, actor=user,
+                                     unit_price=product.trade_price,   # value of the supplied units
                                      reason=note or "Stock received by retailer")
     return stock
 
@@ -58,7 +60,7 @@ def adjust_stock(*, manufacturer, stock, change, reason, user):
         raise StockError("A reason is required for every adjustment.")
 
     with transaction.atomic():
-        stock = RetailStock.objects.select_for_update().get(pk=stock.pk)
+        stock = RetailStock.objects.select_for_update().get(pk=stock.pk)  # lock the row
         if stock.available + change < 0:
             raise StockError(f"Cannot reduce below zero: only {stock.available} available.")
         stock.allocated += change

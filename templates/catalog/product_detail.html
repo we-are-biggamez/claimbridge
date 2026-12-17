@@ -30,6 +30,9 @@
       <dl class="rows">
         <div><dt>SKU</dt><dd>{{ product.sku }}</dd></div>
         <div><dt>Warranty</dt><dd>{{ product.warranty_months }} months</dd></div>
+        <div><dt>Price to retailer</dt><dd>{{ product.trade_price|pkr }}</dd></div>
+        <div><dt>Retail price (MRP)</dt><dd>{{ product.retail_price|pkr }}</dd></div>
+        <div><dt>Retailer margin</dt><dd>{{ product.retailer_margin|pkr }}{% if product.retail_price %} ({{ product.margin_percent }}%){% endif %}</dd></div>
         <div><dt>Status</dt><dd>{% if product.is_active %}Active{% else %}Draft (inactive){% endif %}</dd></div>
         {% if product.barcode %}<div><dt>Barcode</dt><dd>{{ product.barcode }}</dd></div>{% endif %}
         <div><dt>Created</dt><dd>{{ product.created_at|date:"j M Y" }}</dd></div>

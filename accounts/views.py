@@ -70,7 +70,7 @@ def register(request, role):
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         with transaction.atomic():
-            user = User.objects.create_user(email=data["email"], password=data["password1"])
+            user = User.objects.create_user(email=data["email"], password=data["password1"])  # password gets hashed here
             # Retailers: the store name is shown to customers, the business name is kept as legal_name.
             org = Organization(owner=user, role=role, name=data.get("store_name") or data["business_name"],
                                legal_name=data["business_name"], contact_email=data["email"], phone=data["phone"],
@@ -96,7 +96,7 @@ def send_verification_email(request, user):
     default_token_generator: it is signed with SECRET_KEY and becomes invalid
     once the user's state changes (e.g. after verification or a password change).
     """
-    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    uid = urlsafe_base64_encode(force_bytes(user.pk))  # user id, URL-safe
     token = default_token_generator.make_token(user)
     link = f"{settings.SITE_URL}{reverse('accounts:verify_email', args=[uid, token])}"
     body = render_to_string("accounts/email/verify_email.txt", {"user": user, "link": link})
@@ -119,11 +119,11 @@ def register_done(request):
 
 def verify_email(request, uidb64, token):
     try:
-        user = User.objects.get(pk=force_str(urlsafe_base64_decode(uidb64)))
+        user = User.objects.get(pk=force_str(urlsafe_base64_decode(uidb64)))  # decode id from the link
     except (User.DoesNotExist, ValueError, TypeError, OverflowError):
         user = None
     if user and default_token_generator.check_token(user, token):
-        user.email_verified = True
+        user.email_verified = True  # gate 1 passed (gate 2 = admin activation)
         user.save(update_fields=["email_verified"])
         org = user.organization
         if org is not None and not org.is_active:
@@ -208,6 +208,7 @@ def logout_view(request):
 @business_required
 def profile(request):
     org = request.org
+    # two forms on one page; prefix keeps their field names apart
     form = OrganizationProfileForm(request.POST or None, request.FILES or None, instance=org, prefix="org")
     account_form = AccountForm(request.POST or None, instance=request.user, prefix="acc")
     if request.method == "POST" and form.is_valid() and account_form.is_valid():
@@ -235,9 +236,9 @@ def password_change(request):
 @manufacturer_required
 def partner_list(request):
     """Tabs: pending requests / approved partners / history (rejected + revoked)."""
-    tab = request.GET.get("tab", "pending")
+    tab = request.GET.get("tab", "pending")  # ?tab=pending|approved|history
     base = Partnership.objects.filter(manufacturer=request.org).select_related("retailer")
-    counts = {
+    counts = {  # badge numbers on the tabs
         "pending": base.filter(status="pending").count(),
         "approved": base.filter(status="approved").count(),
         "history": base.filter(status__in=["rejected", "revoked"]).count(),
@@ -266,9 +267,10 @@ def partner_detail(request, pk):
     partnership must involve the current organization, otherwise 404.
     """
     org = request.org
+    # Q(...) | Q(...) = OR: I'm either the manufacturer or the retailer of this partnership
     partnership = get_object_or_404(Partnership.objects.select_related("manufacturer", "retailer"),
                                     Q(manufacturer=org) | Q(retailer=org), pk=pk)
-    if org.is_manufacturer:
+    if org.is_manufacturer:  # stock/sales between these two businesses only
         stock = RetailStock.objects.filter(retailer=partnership.retailer, product__manufacturer=org).select_related("product")
         sales = Sale.objects.filter(retailer=partnership.retailer, product__manufacturer=org).select_related("product", "customer")[:8]
     else:
@@ -276,7 +278,7 @@ def partner_detail(request, pk):
         sales = Sale.objects.filter(retailer=org, product__manufacturer=partnership.manufacturer).select_related("product", "customer")[:8]
     totals = {"allocated": sum(s.allocated for s in stock), "sold": sum(s.sold for s in stock), "available": sum(s.available for s in stock)}
     products = None
-    if org.is_retailer and partnership.status == "approved":
+    if org.is_retailer and partnership.status == "approved":  # shop can browse the catalog once approved
         products = ProductModel.objects.filter(manufacturer=partnership.manufacturer, is_active=True).select_related("category")
     return render(request, "accounts/partner_detail.html", {"p": partnership, "stock": stock, "sales": sales, "totals": totals,
                                                            "products": products, "note_form": ResponseNoteForm()})
@@ -289,7 +291,7 @@ def partner_respond(request, pk):
     action = request.POST.get("action")
     note = request.POST.get("note", "").strip()[:500]
     try:
-        services.respond(partnership, request.org, approve=(action == "approve"), note=note)
+        services.respond(partnership, request.org, approve=(action == "approve"), note=note)  # also emails the retailer
         if action == "approve":
             messages.success(request, f"{partnership.retailer.name} is now an approved partner. You can allocate stock.")
         else:
@@ -305,6 +307,7 @@ def partner_revoke(request, pk):
     org = request.org
     partnership = get_object_or_404(Partnership, Q(manufacturer=org) | Q(retailer=org), pk=pk)
     try:
+        # either side can end it; old sales/warranties stay valid
         services.revoke(partnership, org, note=request.POST.get("note", "").strip()[:500])
         messages.success(request, "Connection revoked. Existing sales and warranties remain valid.")
     except services.PartnershipError as exc:
@@ -324,6 +327,7 @@ def discover(request):
                      .order_by("name"))
     if q:
         manufacturers = manufacturers.filter(Q(name__icontains=q) | Q(city__icontains=q) | Q(description__icontains=q))
+    # {manufacturer_id: 'pending'|'approved'} so each card shows the right button
     status_by_manufacturer = dict(
         Partnership.objects.filter(retailer=request.org, status__in=["pending", "approved"])
         .values_list("manufacturer_id", "status"))
@@ -340,7 +344,7 @@ def partnership_request(request, manufacturer_id):
     form = PartnershipRequestForm(request.POST)
     message = form.cleaned_data["message"] if form.is_valid() else ""
     try:
-        services.request_partnership(request.org, manufacturer, message)
+        services.request_partnership(request.org, manufacturer, message)  # emails the manufacturer
         messages.success(request, f"Connection request sent to {manufacturer.name}.")
     except services.PartnershipError as exc:
         messages.error(request, str(exc))
@@ -353,7 +357,7 @@ def connection_list(request):
     base = Partnership.objects.filter(retailer=request.org).select_related("manufacturer")
     counts = {"approved": base.filter(status="approved").count(), "pending": base.filter(status="pending").count(),
               "history": base.filter(status__in=["rejected", "revoked"]).count()}
-    status_map = {"approved": ["approved"], "pending": ["pending"], "history": ["rejected", "revoked"]}
+    status_map = {"approved": ["approved"], "pending": ["pending"], "history": ["rejected", "revoked"]}  # tab -> statuses
     if tab not in status_map:
         tab = "approved"
     qs = base.filter(status__in=status_map[tab])

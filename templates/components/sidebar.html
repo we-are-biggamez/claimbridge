@@ -18,7 +18,7 @@
   <nav class="sidebar__nav">
     <div class="nav-label">Workspace</div>
     {% if is_manufacturer %}
-      <a class="nav-item {% nav_active 'dashboard:' %}" href="{% url 'dashboard:home' %}">{% icon "dashboard" 20 %} Overview</a>
+      <a class="nav-item {% nav_active 'dashboard:home' %}" href="{% url 'dashboard:home' %}">{% icon "dashboard" 20 %} Overview</a>
       <a class="nav-item {% nav_active 'catalog:product' 'catalog:categor' %}" href="{% url 'catalog:product_list' %}">{% icon "package" 20 %} Products</a>
       <a class="nav-item {% nav_tab 'accounts:partner_list' 'pending' default=True %}" href="{% url 'accounts:partner_list' %}?tab=pending">{% icon "inbox" 20 %} Retailer requests
         {% if nav_counts.pending_requests %}<span class="nav-item__count">{{ nav_counts.pending_requests }}</span>{% endif %}</a>
@@ -29,12 +29,15 @@
       <a class="nav-item {% nav_active 'deliveries:' %}" href="{% url 'deliveries:list' %}">{% icon "truck" 20 %} Deliveries</a>
       <a class="nav-item {% nav_active 'warranties:' %}" href="{% url 'warranties:claim_list' %}">{% icon "wrench" 20 %} Warranty claims
         {% if nav_counts.open_claims %}<span class="nav-item__count">{{ nav_counts.open_claims }}</span>{% endif %}</a>
+      <a class="nav-item {% nav_active 'dashboard:reports' %}" href="{% url 'dashboard:reports' %}">{% icon "chart" 20 %} Reports</a>
     {% elif is_retailer %}
-      <a class="nav-item {% nav_active 'dashboard:' %}" href="{% url 'dashboard:home' %}">{% icon "dashboard" 20 %} Overview</a>
-      <a class="nav-item {% nav_active 'sales:pos' 'sales:success' %}" href="{% url 'sales:pos' %}">{% icon "scan" 20 %} Point of sale</a>
+      <a class="nav-item {% nav_active 'dashboard:home' %}" href="{% url 'dashboard:home' %}">{% icon "dashboard" 20 %} Overview</a>
+      <a class="nav-item {% nav_active 'sales:pos' %}" href="{% url 'sales:pos' %}">{% icon "scan" 20 %} Point of sale</a>
       <a class="nav-item {% nav_active 'accounts:discover' 'accounts:connection' 'accounts:partner' %}" href="{% url 'accounts:discover' %}">{% icon "factory" 20 %} Manufacturers</a>
       <a class="nav-item {% nav_active 'catalog:' %}" href="{% url 'catalog:stock' %}">{% icon "package" 20 %} Inventory</a>
+      <a class="nav-item {% nav_active 'sales:order' %}" href="{% url 'sales:order_list' %}">{% icon "wallet" 20 %} Bills & profit</a>
       <a class="nav-item {% nav_active 'sales:list' 'sales:detail' 'sales:receipt' 'sales:customer' %}" href="{% url 'sales:list' %}">{% icon "receipt" 20 %} Sales</a>
+      <a class="nav-item {% nav_active 'dashboard:reports' %}" href="{% url 'dashboard:reports' %}">{% icon "chart" 20 %} Reports</a>
       <a class="nav-item {% nav_active 'warranties:' %}" href="{% url 'warranties:search' %}">{% icon "shield-check" 20 %} Warranties
         {% if nav_counts.open_claims %}<span class="nav-item__count">{{ nav_counts.open_claims }}</span>{% endif %}</a>
       <a class="nav-item {% nav_active 'deliveries:list' 'deliveries:detail' 'deliveries:new' %}" href="{% url 'deliveries:list' %}">{% icon "truck" 20 %} Deliveries

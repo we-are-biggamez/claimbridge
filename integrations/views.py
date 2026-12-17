@@ -24,17 +24,17 @@ from .services import get_settings, send_email, send_sms
 
 @retailer_required
 def settings_page(request):
-    cfg = get_settings(request.org)
+    cfg = get_settings(request.org)  # one settings row per shop
     sms_form = SMSSettingsForm(initial={"sender_id": cfg.sms_sender_id})
     email_form = EmailSettingsForm(initial={"smtp_host": cfg.smtp_host, "smtp_port": cfg.smtp_port, "smtp_username": cfg.smtp_username,
                                             "smtp_from_email": cfg.smtp_from_email or request.org.contact_email,
                                             "send_warranty_email": cfg.send_warranty_email})
     if request.method == "POST":
-        section = request.POST.get("section")
+        section = request.POST.get("section")  # page has several forms; hidden field says which one
         if section == "sms":
             sms_form = SMSSettingsForm(request.POST)
             if sms_form.is_valid():
-                if sms_form.cleaned_data["api_key"]:
+                if sms_form.cleaned_data["api_key"]:  # blank = keep the saved key
                     cfg.set_sms_api_key(sms_form.cleaned_data["api_key"].strip())
                 elif not cfg.sms_configured:
                     sms_form.add_error("api_key", "Enter your API key.")
@@ -53,7 +53,7 @@ def settings_page(request):
                     cfg.smtp_host, cfg.smtp_port, cfg.smtp_username = d["smtp_host"], d["smtp_port"], d["smtp_username"]
                     cfg.smtp_from_email, cfg.send_warranty_email = d["smtp_from_email"], d["send_warranty_email"]
                     if d["smtp_password"]:
-                        cfg.set_smtp_password(d["smtp_password"])
+                        cfg.set_smtp_password(d["smtp_password"])  # encrypted before save
                     cfg.save()
                     messages.success(request, "Email settings saved. Send a test email to confirm they work.")
                     return redirect("integrations:settings")
@@ -66,7 +66,7 @@ def settings_page(request):
             messages.info(request, "Credentials removed.")
             return redirect("integrations:settings")
 
-    attempts = MessageAttempt.objects.filter(retailer=request.org)[:8]
+    attempts = MessageAttempt.objects.filter(retailer=request.org)[:8]  # [:8] = LIMIT 8
     return render(request, "integrations/settings.html", {
         "cfg": cfg, "sms_form": sms_form, "email_form": email_form, "attempts": attempts,
         "test_sms_form": TestSMSForm(initial={"to": request.org.phone}), "test_email_form": TestEmailForm(initial={"to": request.org.contact_email}),
@@ -85,6 +85,7 @@ def test_sms(request):
             messages.error(request, "Test SMS can only be sent to your business phone number on your profile.")
         else:
             result = send_sms(org, form.cleaned_data["to"], f"ClaimBridge test message for {org.name}. Your SMS integration works.", purpose="test")
+            # pick success/error flash based on the result
             (messages.success if result.ok else messages.error)(request, "Test SMS sent." if result.ok else result.error)
     else:
         messages.error(request, "Enter a valid mobile number.")
@@ -97,7 +98,7 @@ def test_email(request):
     form = TestEmailForm(request.POST)
     org = request.org
     if form.is_valid():
-        allowed = {org.contact_email.lower(), request.user.email.lower()}
+        allowed = {org.contact_email.lower(), request.user.email.lower()}  # stop using this as a spam tool
         if form.cleaned_data["to"].lower() not in allowed:
             messages.error(request, "Test emails can only be sent to your business or sign-in email address.")
         else:
@@ -122,7 +123,7 @@ def outbox(request):
     SMS/emails (including OTP codes and delivery links) so the whole flow can be
     tested on one computer without a real SMS account.
     """
-    if settings.MESSAGING_MODE == "live":
+    if settings.MESSAGING_MODE == "live":  # hidden in production
         raise Http404
     qs = MessageAttempt.objects.filter(retailer=request.org, status=MessageAttempt.Status.SIMULATED)
     return render(request, "integrations/outbox.html", {"page_obj": paginate(request, qs, per_page=20)})

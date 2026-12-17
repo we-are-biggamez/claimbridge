@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Bill {{ order.reference }}{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb no-print"><a href="{% url 'sales:order' order.pk %}">{{ order.reference }}</a> {% icon "chevron-right" 14 %} Bill</div>{% endblock %}
+{% block page_title %}<span class="no-print">Customer bill</span>{% endblock %}
+{% block page_subtitle_wrap %}<p class="page-header__sub no-print">Print this for the customer. It lists every unit's product ID; cost and profit are not shown.</p>{% endblock %}
+{% block content %}
+<div class="print-toolbar no-print">
+  <nav class="segmented" aria-label="Document">
+    <a class="is-active" href="{% url 'sales:order_bill' order.pk %}">Bill</a>
+    <a href="{% url 'sales:order_document' order.pk 'cards' %}?inline=1" target="_blank" rel="noopener">Warranty cards</a>
+    <a href="{% url 'sales:order_document' order.pk 'stickers' %}?inline=1" target="_blank" rel="noopener">QR stickers</a>
+  </nav>
+  <button class="btn btn--primary" data-print>{% icon "printer" 18 %} Print</button>
+</div>
+<section class="card" style="max-width:680px;margin:0 auto">
+  <div class="card__body stack">
+    <div class="row row--between" style="align-items:flex-start">
+      <div><div style="font-family:var(--font-head);font-weight:800;font-size:22px">{{ order.retailer.name }}</div>
+        <div class="small muted">{{ order.retailer.address|default:order.retailer.city }}<br>{{ order.retailer.phone }} · {{ order.retailer.contact_email }}</div></div>
+      <div class="right"><div class="strong">BILL</div><div class="small muted">{{ order.reference }}<br>{{ order.created_at|date:"j M Y, H:i" }}</div></div>
+    </div>
+    <hr style="margin:0">
+    <div><div class="xs muted strong">CUSTOMER</div><div class="strong">{{ order.customer.full_name }}</div></div>
+    <table class="table" style="border:1px solid var(--border);border-radius:12px">
+      <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead>
+      <tbody>{% for line in lines %}<tr>
+        <td><div class="cell-main">{{ line.product.name }}</div>
+          <div class="cell-sub">{{ line.product.manufacturer.name }} · Model {{ line.product.model_name }} · {{ line.sales.0.warranty.duration_months }}-month warranty</div>
+          <div class="cell-sub">Product ID{{ line.sales|length|pluralize:",s" }}: {% for s in line.sales %}<span class="unit-id">{{ s.unit_id|unit_id }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</div></td>
+        <td class="num">{{ line.qty }}</td><td class="num nowrap">{{ line.unit_price|pkr }}</td><td class="num strong nowrap">{{ line.amount|pkr }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <div>
+      <div class="kv"><span class="kv__k">Payment</span><span class="kv__v">{{ order.get_payment_method_display }}{% if order.payment_reference %} ({{ order.payment_reference }}){% endif %}</span></div>
+      <div class="kv"><span class="kv__k">Handover</span><span class="kv__v">{{ order.get_fulfilment_display }}{% if order.is_delivery %} · warranties start on verified delivery{% endif %}</span></div>
+      <div class="kv"><span class="kv__k">Total</span><span class="kv__v" style="font-size:18px">{{ order.total_amount|pkr }}</span></div>
+    </div>
+    <div class="alert alert--teal">{% icon "qr" %}<div>Every unit has its own QR sticker. Scan it, or open {{ site_url_host|default:"the ClaimBridge site" }}/lookup/ and type the product ID, to view the warranty and submit claims.</div></div>
+    <p class="xs muted center">This bill is a sale summary. ClaimBridge does not process payments or calculate tax.</p>
+  </div>
+</section>
+{% endblock %}

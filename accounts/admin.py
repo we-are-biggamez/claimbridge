@@ -20,13 +20,14 @@ from .models import Organization, Partnership, User
 logger = logging.getLogger(__name__)
 
 
-@admin.register(User)
+@admin.register(User)  # show this model in /admin/
 class UserAdmin(BaseUserAdmin):
+    # columns, filters and search box on the admin list page
     ordering = ["email"]
     list_display = ["email", "full_name", "email_verified", "is_active", "is_staff", "last_login"]
     list_filter = ["email_verified", "is_active", "is_staff"]
     search_fields = ["email", "full_name"]
-    fieldsets = (
+    fieldsets = (  # sections on the edit page
         (None, {"fields": ("email", "password")}),
         ("Profile", {"fields": ("full_name", "email_verified")}),
         ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
@@ -66,10 +67,11 @@ def report_emails(modeladmin, request, sent, failed):
 def activate(modeladmin, request, queryset):
     """Activate new registrations and email each owner that they can now log in."""
     sent, failed = [], []
+    # queryset = the rows ticked in the admin list
     for org in queryset.filter(is_active=False).select_related("owner"):
         org.is_active = True
         org.save(update_fields=["is_active", "updated_at"])
-        (sent if send_activation_email(org) else failed).append(org.owner.email)
+        (sent if send_activation_email(org) else failed).append(org.owner.email)  # remember who got the email
     if not sent and not failed:
         modeladmin.message_user(request, "The selected businesses were already active.", messages.INFO)
     report_emails(modeladmin, request, sent, failed)
@@ -77,7 +79,7 @@ def activate(modeladmin, request, queryset):
 
 @admin.action(description="Deactivate selected businesses")
 def deactivate(modeladmin, request, queryset):
-    queryset.update(is_active=False)
+    queryset.update(is_active=False)  # one UPDATE query; they can't log in any more
 
 
 @admin.register(Organization)
@@ -86,13 +88,14 @@ class OrganizationAdmin(admin.ModelAdmin):
     list_filter = ["role", "is_active", "city"]
     search_fields = ["name", "contact_email", "owner__email", "city"]
     readonly_fields = ["slug", "created_at", "updated_at"]
-    actions = [activate, deactivate]
+    actions = [activate, deactivate]  # the 'Action' dropdown on the list page
 
     def save_model(self, request, obj, form, change):
         """Ticking "Is active" on the edit page also emails the owner, like the list action."""
+        # read the old value from the DB before saving the new one
         was_active = change and Organization.objects.filter(pk=obj.pk, is_active=True).exists()
         super().save_model(request, obj, form, change)
-        if obj.is_active and not was_active:
+        if obj.is_active and not was_active:  # just switched on
             ok = send_activation_email(obj)
             report_emails(self, request, [obj.owner.email] if ok else [], [] if ok else [obj.owner.email])
 

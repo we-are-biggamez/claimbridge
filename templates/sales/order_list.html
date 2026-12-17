@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Bills{% endblock %}
+{% block page_title %}Bills & profit{% endblock %}
+{% block page_subtitle %}Every checkout from the POS. Profit = what the customer paid minus the manufacturer's price to you.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'sales:list' %}">{% icon "history" 18 %} Units</a><a class="btn btn--primary" href="{% url 'sales:pos' %}">{% icon "plus" 18 %} New sale</a>{% endblock %}
+{% block content %}
+<div class="stats" style="margin-bottom:20px">
+  <div class="stat"><div class="stat__top"><span class="stat__label">Sales value</span><span class="stat__icon">{% icon "wallet" 18 %}</span></div><div class="stat__value">{{ totals.amount|pkr|secret }}</div><span class="stat__meta">{% if q %}matching bills{% else %}all bills{% endif %}</span></div>
+  <div class="stat"><div class="stat__top"><span class="stat__label">Cost of goods</span><span class="stat__icon stat__icon--blue">{% icon "package" 18 %}</span></div><div class="stat__value">{{ totals.cost|pkr|secret }}</div><span class="stat__meta">paid to manufacturers</span></div>
+  <div class="stat"><div class="stat__top"><span class="stat__label">Profit</span><span class="stat__icon">{% icon "trending-up" 18 %}</span></div><div class="stat__value {% if totals.profit < 0 %}text-red{% else %}text-green{% endif %}">{{ totals.profit|pkr|secret }}</div><span class="stat__meta">sales value − cost</span></div>
+</div>
+<section class="card">
+  <form class="toolbar" method="get"><label class="input-icon">{% icon "search" 18 %}<input class="input input--sm" type="search" name="q" value="{{ q }}" placeholder="Bill no., customer or unit ID" data-live-search></label>{% if q %}<a class="btn btn--ghost btn--sm" href="{% url 'sales:order_list' %}">Clear</a>{% endif %}</form>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Bill</th><th>Customer</th><th class="num">Units</th><th>Handover</th><th class="num">Amount</th><th class="num">Cost</th><th class="num">Profit</th><th>Date</th></tr></thead>
+    <tbody>{% for o in page_obj %}<tr data-href="{% url 'sales:order' o.pk %}">
+      <td class="strong">{{ o.reference }}</td><td>{{ o.customer.full_name }}</td><td class="num">{{ o.units }}</td>
+      <td>{% status_badge o.fulfilment o.get_fulfilment_display %}</td>
+      <td class="num nowrap">{{ o.total_amount|pkr }}</td><td class="num nowrap muted">{{ o.total_cost|pkr|secret }}</td>
+      <td class="num nowrap {% if o.profit < 0 %}text-red{% else %}text-green{% endif %}">{{ o.profit|pkr|secret }}</td>
+      <td class="nowrap">{{ o.created_at|date:"j M Y" }}<div class="cell-sub">{{ o.created_at|date:"H:i" }}</div></td></tr>{% endfor %}</tbody></table></div>
+  {% include "components/pagination.html" %}
+  {% elif q %}{% include "components/empty.html" with title="No bills match" text="Try another bill number, name or product ID." icon="search" %}
+  {% else %}{% url 'sales:pos' as pos_url %}{% include "components/empty.html" with title="No bills yet" text="Each checkout on the POS creates one bill, however many units it holds." action_url=pos_url action_label="New sale" %}{% endif %}
+</section>
+{% endblock %}

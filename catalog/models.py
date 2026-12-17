@@ -59,6 +59,14 @@ class ProductModel(models.Model):
     image = models.ImageField(upload_to="products/", blank=True, validators=[validate_image_file])
     warranty_months = models.PositiveSmallIntegerField(default=12)
     coverage_terms = models.TextField(help_text="What the warranty covers and excludes")
+    # Prices set by the manufacturer (PKR):
+    #   trade_price  = what the retailer pays the manufacturer for one unit (the retailer's cost)
+    #   retail_price = the price the customer should pay in the shop (MRP); pre-filled on the POS
+    # Retailer profit per unit = selling price - trade price.
+    trade_price = models.DecimalField("price to retailer", max_digits=12, decimal_places=2, default=0,
+                                      help_text="What the retailer pays you for one unit")
+    retail_price = models.DecimalField("retail price (MRP)", max_digits=12, decimal_places=2, default=0,
+                                       help_text="Suggested price to the customer; the shop can give a discount")
     is_active = models.BooleanField(default=True, help_text="Inactive products cannot be allocated or sold")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -68,6 +76,7 @@ class ProductModel(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["manufacturer", "sku"], name="unique_sku_per_manufacturer"),
             models.CheckConstraint(condition=Q(warranty_months__gte=1) & Q(warranty_months__lte=120), name="warranty_months_range"),
+            models.CheckConstraint(condition=Q(trade_price__gte=0) & Q(retail_price__gte=0), name="product_prices_not_negative"),
         ]
         indexes = [models.Index(fields=["manufacturer", "barcode"])]
 
@@ -78,6 +87,16 @@ class ProductModel(models.Model):
         # SKUs are stored in upper case so "nov-fan-01" and "NOV-FAN-01" are the same product.
         self.sku = self.sku.strip().upper()
         super().save(*args, **kwargs)
+
+    @property
+    def retailer_margin(self):
+        """Profit the shop makes per unit when it sells at the retail price."""
+        return self.retail_price - self.trade_price
+
+    @property
+    def margin_percent(self):
+        """Margin as % of the retail price (0 when no price is set)."""
+        return round(self.retailer_margin * 100 / self.retail_price, 1) if self.retail_price else 0
 
     @property
     def image_filename(self):
@@ -143,6 +162,9 @@ class StockMovement(models.Model):
     reason = models.CharField(max_length=255, blank=True)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     sale = models.ForeignKey("sales.Sale", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    # Price to retailer at the moment of the movement (allocations), so the value
+    # of supplied stock stays correct even if the product price changes later.
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -150,3 +172,8 @@ class StockMovement(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.quantity:+d} ({self.stock})"
+
+    @property
+    def value(self):
+        """quantity x unit price (None when no price was recorded)."""
+        return None if self.unit_price is None else self.unit_price * abs(self.quantity)

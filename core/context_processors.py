@@ -27,11 +27,11 @@ def _notifications(org):
                           "text": f"{c.warranty.sale.product.name} · {c.get_status_display()}",
                           "url": reverse("warranties:claim_detail", args=[c.pk])})
     else:
-        deliveries = (Delivery.objects.filter(sale__retailer=org, status__in=Delivery.OPEN_STATUSES)
-                      .select_related("sale__product")[:3])
+        deliveries = (Delivery.objects.filter(order__retailer=org, status__in=Delivery.OPEN_STATUSES)
+                      .select_related("order")[:3])
         for d in deliveries:
             items.append({"icon": "truck", "title": f"Delivery {d.get_status_display().lower()}",
-                          "text": f"{d.sale.product.name} · {d.sale.unit_id}",
+                          "text": f"{d.summary} · {d.order.reference}",
                           "url": reverse("deliveries:detail", args=[d.pk])})
         claims = (Claim.objects.filter(warranty__sale__retailer=org, status__in=Claim.OPEN_STATUSES)
                   .select_related("warranty__sale__product")[:3])
@@ -64,7 +64,7 @@ def claimbridge(request):
                 warranty__sale__product__manufacturer=org, status__in=Claim.OPEN_STATUSES).count()
         else:
             nav_counts["pending_deliveries"] = Delivery.objects.filter(
-                sale__retailer=org, status__in=Delivery.OPEN_STATUSES).count()
+                order__retailer=org, status__in=Delivery.OPEN_STATUSES).count()
             nav_counts["open_claims"] = Claim.objects.filter(
                 warranty__sale__retailer=org, status__in=Claim.OPEN_STATUSES).count()
         notifications = _notifications(org)

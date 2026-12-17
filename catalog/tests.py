@@ -4,10 +4,13 @@ Tests for products, SKUs and stock allocation/adjustment (PRD FR-02).
 Run with:  python manage.py test catalog
 """
 
+from decimal import Decimal
+
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
+from accounts.models import Partnership
 from catalog.models import ProductModel, RetailStock, StockMovement
 from catalog.services import StockError, adjust_stock, allocate_stock
 from core.testing import PASSWORD, make_world
@@ -23,6 +26,16 @@ class StockTests(TestCase):
         stock = RetailStock.objects.get(pk=self.w.stock.pk)
         self.assertEqual((stock.allocated, stock.available), (25, 25))
         self.assertEqual(StockMovement.objects.filter(stock=stock, kind="allocation").count(), 2)
+        # each allocation remembers the price to retailer at that moment
+        movement = StockMovement.objects.filter(stock=stock, kind="allocation").latest("id")
+        self.assertEqual((movement.unit_price, movement.value), (Decimal("15000"), Decimal("75000")))
+
+    def test_retail_price_cannot_be_below_price_to_retailer(self):
+        from catalog.forms import ProductForm
+        form = ProductForm(data={"name": "Fan 2", "sku": "NOV-FAN-02", "warranty_months": 12,
+                                 "trade_price": "20000", "retail_price": "18000"}, manufacturer=self.w.nova)
+        self.assertFalse(form.is_valid())
+        self.assertIn("retail_price", form.errors)
 
     def test_cannot_allocate_to_unapproved_retailer(self):
         with self.assertRaises(StockError):
@@ -63,9 +76,11 @@ class CatalogViewTests(TestCase):
         response = self.client.post(reverse("catalog:product_create"), {
             "name": "Nova Table Fan", "model_name": "NTF-12", "sku": "nov-tf-12", "category": self.w.category.pk,
             "warranty_months": 6, "coverage_terms": "Motor only", "description": "", "barcode": "", "is_active": "on",
+            "trade_price": "4000", "retail_price": "5200",
         })
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(ProductModel.objects.filter(manufacturer=self.w.nova, sku="NOV-TF-12").exists())
+        product = ProductModel.objects.get(manufacturer=self.w.nova, sku="NOV-TF-12")
+        self.assertEqual((product.trade_price, product.retailer_margin), (Decimal("4000"), Decimal("1200")))
 
     def test_other_manufacturer_cannot_open_product(self):
         self.client.login(email="owner@crescent.test", password=PASSWORD)
@@ -73,8 +88,15 @@ class CatalogViewTests(TestCase):
 
     def test_sku_lookup_api_returns_stock_for_approved_partner_only(self):
         self.client.login(email="owner@city.test", password=PASSWORD)
-        data = self.client.get(reverse("sales:lookup"), {"manufacturer": self.w.nova.pk, "q": "nov-fan-01"}).json()
-        self.assertTrue(data["found"])
-        self.assertEqual(data["product"]["available"], 20)
-        response = self.client.get(reverse("sales:lookup"), {"manufacturer": self.w.crescent.pk, "q": "NOV-FAN-01"})
-        self.assertEqual(response.status_code, 403)
+        data = self.client.get(reverse("sales:lookup"), {"q": "nov-fan-01"}).json()
+        self.assertEqual(data["exact"], self.w.fan.pk)
+        self.assertEqual(data["results"][0]["available"], 20)
+        self.assertEqual(data["results"][0]["retail_price"], "18500.00")
+        by_name = self.client.get(reverse("sales:lookup"), {"q": "pedestal"}).json()
+        self.assertEqual([r["id"] for r in by_name["results"]], [self.w.fan.pk])
+        # a manufacturer the shop is not approved with shows nothing
+        other = self.client.get(reverse("sales:lookup"), {"manufacturer": self.w.crescent.pk, "q": "NOV-FAN-01"}).json()
+        self.assertEqual(other["results"], [])
+        # once the partnership is revoked the product disappears from the POS list
+        self.w.partnership.mark(Partnership.Status.REVOKED, "ended")
+        self.assertEqual(self.client.get(reverse("sales:lookup")).json()["results"], [])

@@ -26,7 +26,7 @@ class DeliveryHandoverTests(TestCase):
     def setUp(self):
         self.w = make_world()
         self.sale, _ = sell(self.w, fulfilment="delivery")
-        self.delivery = self.sale.deliveries.get()
+        self.delivery = self.sale.order.deliveries.get()
         self.contact = DeliveryContact.objects.create(retailer=self.w.city, name="Bilal", mobile="+923009871234")
         with mock.patch.object(services, "new_url_token", return_value=TOKEN):
             self.assertTrue(services.dispatch(self.delivery, self.contact).ok)
@@ -98,7 +98,7 @@ class DeliveryHandoverTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 410)
         self.w.stock.refresh_from_db()
         self.assertEqual(self.w.stock.available, 19)
-        new = services.create_new_delivery(self.sale)
+        new = services.create_new_delivery(self.sale.order)
         self.assertEqual(new.status, Delivery.Status.PENDING)
 
     def test_expired_link_is_rejected(self):
@@ -109,3 +109,32 @@ class DeliveryHandoverTests(TestCase):
         foreign = DeliveryContact.objects.create(retailer=self.w.other, name="X", mobile="+923001231234")
         with self.assertRaises(services.DeliveryError):
             services.dispatch(self.delivery, foreign)
+
+
+class MultiUnitDeliveryTests(TestCase):
+    """One bill with two units goes out as ONE delivery; the OTP activates both warranties."""
+
+    def test_handover_activates_every_warranty_on_the_bill(self):
+        from decimal import Decimal
+
+        from sales.services import register_order
+        w = make_world()
+        order, _ = register_order(
+            retailer=w.city, user=w.city.owner,
+            items=[{"product": w.fan, "qty": 2, "price": Decimal("18500")}],
+            customer_data={"full_name": "Ahmed Khan", "mobile": "+923001112233", "email": "", "cnic": "35202-1234567-1"},
+            order_data={"payment_method": "cash", "fulfilment": "delivery",
+                        "delivery_address": "House 1, Street 2, Lahore", "map_link": ""},
+            idempotency_key="two-fans")
+        delivery = order.deliveries.get()
+        self.assertEqual(Delivery.objects.count(), 1)
+        self.assertIn("x2", delivery.summary)
+        contact = DeliveryContact.objects.create(retailer=w.city, name="Bilal", mobile="+923009871234")
+        with mock.patch.object(services, "new_url_token", return_value=TOKEN):
+            services.dispatch(delivery, contact)
+        url = reverse("delivery_agent", args=[TOKEN])
+        with mock.patch("deliveries.otp.generate_code", return_value="123456"):
+            self.client.post(url, {"action": "send", "channel": "sms"})
+        self.client.post(url, {"action": "verify", "code": "123456"})
+        statuses = {w.status for w in Warranty.objects.filter(sale__order=order)}
+        self.assertEqual(statuses, {Warranty.Status.ACTIVE})

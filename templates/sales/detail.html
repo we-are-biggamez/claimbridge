@@ -47,7 +47,7 @@
             <div class="timeline__meta">{% if d.status == 'delivered' %}Delivered {{ d.delivered_at|date:"j M Y, H:i" }} by {{ d.delivered_by_name }} · verified by customer OTP{% elif d.status == 'assigned' %}Assigned to {{ d.contact.name }} · link expires {{ d.link_expires_at|date:"j M, H:i" }}{% elif d.status == 'cancelled' %}Cancelled {{ d.cancelled_at|date:"j M Y" }}{% if d.cancel_reason %} · {{ d.cancel_reason }}{% endif %}{% else %}Waiting to be dispatched{% if d.last_error %} · {{ d.last_error }}{% endif %}{% endif %}</div>
             {% if is_retailer %}<a class="xs" href="{% url 'deliveries:detail' d.pk %}">Open</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
           {% if is_retailer and not open_delivery and w.status == 'pending' %}
-            <form method="post" action="{% url 'deliveries:new_for_sale' sale.pk %}" class="mt-4">{% csrf_token %}<button class="btn btn--primary btn--sm">{% icon "plus" 16 %} Arrange a new delivery</button></form>
+            <form method="post" action="{% url 'deliveries:new_for_order' sale.order_id %}" class="mt-4">{% csrf_token %}<button class="btn btn--primary btn--sm">{% icon "plus" 16 %} Arrange a new delivery</button></form>
           {% endif %}
         {% endif %}
       </div></section>
@@ -78,8 +78,12 @@
     <section class="card"><div class="card__head"><div class="card__title">{% icon "receipt" 18 %} Sale</div></div>
       <div class="card__body">
         <div class="kv"><span class="kv__k">Reference</span><span class="kv__v">{{ sale.reference }}</span></div>
+        {% if is_retailer and sale.order_id %}<div class="kv"><span class="kv__k">Bill</span><span class="kv__v"><a href="{% url 'sales:order' sale.order_id %}">{{ sale.order.reference }}</a></span></div>{% endif %}
         <div class="kv"><span class="kv__k">Retailer</span><span class="kv__v">{{ sale.retailer.name }}</span></div>
-        {% if is_retailer %}<div class="kv"><span class="kv__k">Price</span><span class="kv__v">{{ sale.selling_price|pkr }}</span></div>
+        {% if is_manufacturer %}<div class="kv"><span class="kv__k">Price to retailer</span><span class="kv__v">{{ sale.unit_cost|pkr|secret }}</span></div>{% endif %}
+        {% if is_retailer %}<div class="kv"><span class="kv__k">Sold for</span><span class="kv__v">{{ sale.selling_price|pkr }}</span></div>
+        <div class="kv"><span class="kv__k">Your cost</span><span class="kv__v">{{ sale.unit_cost|pkr|secret }}</span></div>
+        <div class="kv"><span class="kv__k">Profit</span><span class="kv__v {% if sale.profit < 0 %}text-red{% else %}text-green{% endif %}">{{ sale.profit|pkr|secret }}</span></div>
         <div class="kv"><span class="kv__k">Payment</span><span class="kv__v">{{ sale.get_payment_method_display }}{% if sale.payment_reference %} · {{ sale.payment_reference }}{% endif %}</span></div>{% endif %}
         <div class="kv"><span class="kv__k">Handover</span><span class="kv__v">{{ sale.get_fulfilment_display }}</span></div>
       </div></section>

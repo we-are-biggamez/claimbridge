@@ -1,0 +1,58 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Bill {{ order.reference }}{% endblock %}
+{% block page_crumb %}<div class="page-header__crumb"><a href="{% url 'sales:order_list' %}">Bills</a> {% icon "chevron-right" 14 %} {{ order.reference }}</div>{% endblock %}
+{% block page_title %}Sale {{ order.reference }}{% endblock %}
+{% block page_subtitle %}{{ order.customer.full_name }} · {{ order.created_at|date:"j M Y, H:i" }} · {{ sales|length }} unit{{ sales|length|pluralize }}. Stick each QR sticker on its own unit and give the customer the warranty cards.{% endblock %}
+{% block page_actions %}<a class="btn btn--secondary" href="{% url 'sales:order_bill' order.pk %}">{% icon "printer" 18 %} Print bill</a><a class="btn btn--primary" href="{% url 'sales:pos' %}">{% icon "plus" 18 %} New sale</a>{% endblock %}
+{% block content %}
+<div class="stepper"><span class="step is-done"><span class="step__num">✓</span>Products</span><span class="step__line"></span><span class="step is-done"><span class="step__num">✓</span>Customer</span><span class="step__line"></span><span class="step is-done"><span class="step__num">✓</span>Payment & handover</span><span class="step__line"></span><span class="step is-current"><span class="step__num">4</span>Print documents</span></div>
+<div class="grid grid--main-side">
+  <div class="stack">
+    <section class="card"><div class="card__head"><div><div class="card__title">{% icon "qr" 18 %} Print everything at once</div><div class="card__sub">One PDF with a page for every unit.</div></div></div>
+      <div class="card__body row row--wrap">
+        <a class="btn btn--primary" href="{% url 'sales:order_document' order.pk 'stickers' %}">{% icon "download" 16 %} All QR stickers (PDF)</a>
+        <a class="btn btn--primary" href="{% url 'sales:order_document' order.pk 'cards' %}">{% icon "download" 16 %} All warranty cards (PDF)</a>
+        <a class="btn btn--secondary" href="{% url 'sales:order_bill' order.pk %}">{% icon "printer" 16 %} Customer bill</a>
+      </div></section>
+
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "package" 18 %} Units in this sale</div><span class="chip">{{ sales|length }}</span></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Product ID</th><th>Product</th><th>Warranty</th><th class="num">Documents</th></tr></thead>
+        <tbody>{% for s in sales %}<tr>
+          <td><a class="unit-id" href="{% url 'sales:detail' s.pk %}">{{ s.unit_id|unit_id }}</a></td>
+          <td><div class="cell-main">{{ s.product.name }}</div><span class="sku">{{ s.product.sku }}</span></td>
+          <td>{% status_badge s.warranty.status %}<div class="cell-sub">{{ s.warranty.duration_months }} months{% if s.warranty.end_date %} · until {{ s.warranty.end_date|date:"j M Y" }}{% endif %}</div></td>
+          <td class="num nowrap"><a class="btn btn--ghost btn--sm" href="{% url 'sales:document' s.pk 'sticker' 'pdf' %}" title="QR sticker">{% icon "qr" 16 %} Sticker</a><a class="btn btn--ghost btn--sm" href="{% url 'sales:document' s.pk 'card' 'pdf' %}" title="Warranty card">{% icon "file" 16 %} Card</a></td>
+        </tr>{% endfor %}</tbody></table></div></section>
+  </div>
+  <aside class="stack">
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "receipt" 18 %} Bill</div></div>
+      <div class="card__body">
+        {% for line in lines %}<div class="kv"><span class="kv__k">{{ line.product.name }} × {{ line.qty }}</span><span class="kv__v nowrap">{{ line.amount|pkr }}</span></div>{% endfor %}
+        <div class="kv" style="border-top:1px dashed var(--border-strong);margin-top:6px;padding-top:10px"><span class="kv__k strong">Customer paid</span><span class="kv__v" style="font-size:18px">{{ order.total_amount|pkr }}</span></div>
+        <div class="kv"><span class="kv__k">Your cost</span><span class="kv__v">{{ order.total_cost|pkr|secret }}</span></div>
+        <div class="kv"><span class="kv__k">Your profit</span><span class="kv__v {% if order.profit < 0 %}text-red{% else %}text-green{% endif %}">{{ order.profit|pkr|secret }}</span></div>
+        <div class="kv"><span class="kv__k">Payment</span><span class="kv__v">{{ order.get_payment_method_display }}{% if order.payment_reference %} · {{ order.payment_reference }}{% endif %}</span></div>
+        <div class="kv"><span class="kv__k">Handover</span><span class="kv__v">{{ order.get_fulfilment_display }}</span></div>
+      </div>
+      <div class="card__foot xs muted">Cost and profit are only shown to you, never on the customer's bill.</div></section>
+    {% if delivery %}
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "truck" 18 %} Delivery</div>{% status_badge delivery.status %}</div>
+      <div class="card__body small secondary">
+        {% if delivery.status == 'assigned' %}Private link sent to <strong>{{ delivery.contact.name }}</strong>. It expires {{ delivery.link_expires_at|date:"j M, H:i" }}. All units travel together; the customer's code starts every warranty.
+        {% elif delivery.status == 'delivered' %}Delivered {{ delivery.delivered_at|date:"j M Y, H:i" }}.
+        {% elif delivery.last_error %}<div class="alert alert--warning">{% icon "alert" %}<div>{{ delivery.last_error }}</div></div>
+        {% else %}No delivery person assigned yet.{% endif %}
+      </div>
+      <div class="card__foot"><a class="btn btn--soft btn--block" href="{% url 'deliveries:detail' delivery.pk %}">Manage delivery</a></div></section>
+    {% endif %}
+    <section class="card"><div class="card__head"><div class="card__title">{% icon "user" 18 %} Customer</div></div>
+      <div class="card__body">
+        <div class="kv"><span class="kv__k">Name</span><span class="kv__v">{{ order.customer.full_name }}</span></div>
+        <div class="kv"><span class="kv__k">Mobile</span><span class="kv__v">{{ order.customer.mobile }}</span></div>
+        <div class="kv"><span class="kv__k">CNIC</span><span class="kv__v">{{ order.customer.masked_cnic }}</span></div>
+      </div></section>
+  </aside>
+</div>
+{% endblock %}

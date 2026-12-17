@@ -4,15 +4,16 @@
 {% block portal_head_right %}<span class="chip">{% icon "lock" 14 %} Private link</span>{% endblock %}
 {% block portal_content %}
 <section class="portal__hero">
-  <div class="xs" style="color:var(--teal-200);font-weight:700;letter-spacing:.1em">{{ sale.retailer.name|upper }}</div>
-  <h1 class="mt-2">Deliver {{ sale.product.name }}</h1>
+  <div class="xs" style="color:var(--teal-200);font-weight:700;letter-spacing:.1em">{{ order.retailer.name|upper }}</div>
+  <h1 class="mt-2">Deliver {{ delivery.summary }}</h1>
   <p class="small mt-1">Assigned to {{ delivery.contact.name }} · link valid until {{ delivery.link_expires_at|date:"j M, H:i" }}</p>
 </section>
 
 <section class="card"><div class="card__body">
-  <div class="row">{% include "components/product_thumb.html" with product=sale.product %}<div class="flex-1"><div class="strong">{{ sale.product.name }}</div><div class="small muted">Model {{ sale.product.model_name }}</div></div></div>
-  <div class="kv mt-3"><span class="kv__k">Product ID</span><span class="kv__v unit-id">{{ sale.unit_id|unit_id }}</span></div>
-  <div class="kv"><span class="kv__k">Customer</span><span class="kv__v">{{ sale.customer.full_name }}</span></div>
+  <div class="stack stack--sm">{% for line in lines %}
+  <div class="row">{% include "components/product_thumb.html" with product=line.product %}<div class="flex-1"><div class="strong">{{ line.product.name }}{% if line.qty > 1 %} × {{ line.qty }}{% endif %}</div><div class="small muted">Model {{ line.product.model_name }} · ID {% for s in line.sales %}<span class="unit-id">{{ s.unit_id|unit_id }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</div></div></div>{% endfor %}</div>
+  <div class="kv mt-3"><span class="kv__k">Bill</span><span class="kv__v">{{ order.reference }}</span></div>
+  <div class="kv"><span class="kv__k">Customer</span><span class="kv__v">{{ order.customer.full_name }}</span></div>
   <div class="kv"><span class="kv__k">Phone</span><span class="kv__v"><a href="tel:{{ customer_phone }}">{{ customer_phone }}</a></span></div>
   <div class="mt-3"><div class="xs muted strong">DELIVERY ADDRESS</div><p class="mt-1">{{ delivery.address }}</p></div>
   <div class="row mt-4">
@@ -21,7 +22,7 @@
   </div>
 </div></section>
 
-<section class="card"><div class="card__head"><div><div class="card__title">{% icon "shield" 18 %} Verify handover</div><div class="card__sub">On arrival, send a code to the customer. They share it only after receiving the product.</div></div></div>
+<section class="card"><div class="card__head"><div><div class="card__title">{% icon "shield" 18 %} Verify handover</div><div class="card__sub">On arrival, send a code to the customer. They share it only after receiving everything.</div></div></div>
   <div class="card__body stack stack--sm">
     {% if challenge %}
       <div class="alert alert--teal">{% icon "message" %}<div>Code sent to <strong>{{ challenge.sent_to }}</strong>. Valid for 5 minutes.</div></div>

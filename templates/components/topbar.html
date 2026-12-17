@@ -14,6 +14,9 @@
     </label>
   </form>
   <div class="topbar__right">
+    {# Cost, profit and sales totals are hidden by default; this button reveals them (static/js/app.js). #}
+    <button type="button" class="icon-btn money-toggle" data-money-toggle aria-pressed="false" title="Show amounts" aria-label="Show cost and profit" hidden>
+      <span class="money-toggle__show">{% icon "eye" 20 %}</span><span class="money-toggle__hide">{% icon "eye-off" 20 %}</span></button>
     {% if messaging_simulated %}
       <a href="{% url 'integrations:outbox' %}" class="chip" title="SMS and email are simulated in local mode">{% icon "inbox" 14 %} Dev outbox</a>
     {% endif %}

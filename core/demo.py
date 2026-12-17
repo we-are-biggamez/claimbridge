@@ -10,7 +10,7 @@ from django.db import transaction
 
 from accounts.models import Organization, User
 from deliveries.models import Delivery
-from sales.models import Customer, Sale
+from sales.models import Order, Customer, Sale
 from warranties.models import Claim
 
 DEMO_DOMAIN = ".example"
@@ -45,8 +45,10 @@ def remove_demo_data():
         )
     sales = Sale.objects.filter(retailer__in=orgs)
     Claim.objects.filter(warranty__sale__in=sales).delete()
-    Delivery.objects.filter(sale__in=sales).delete()
+    orders = Order.objects.filter(retailer__in=orgs)
+    Delivery.objects.filter(order__in=orders).delete()
     sales.delete()
+    orders.delete()
     Customer.objects.filter(retailer__in=orgs).delete()
     orgs.delete()
     User.objects.filter(email__endswith=DEMO_DOMAIN).delete()

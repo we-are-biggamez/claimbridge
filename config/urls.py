@@ -24,22 +24,24 @@ admin.site.site_header = "ClaimBridge administration"
 admin.site.site_title = "ClaimBridge admin"
 admin.site.index_title = "Platform administration"
 
+# Root router. include() = app.use(prefix, router) in Express.
 urlpatterns = [
-    path("", include("core.urls")),
-    path("accounts/", include("accounts.urls")),
+    path("", include("core.urls")),                    # public site pages
+    path("accounts/", include("accounts.urls")),       # login, register, partners
     path("dashboard/", include("dashboard.urls")),
     path("catalog/", include("catalog.urls")),
     path("sales/", include("sales.urls")),
     path("warranties/", include("warranties.urls")),
     path("deliveries/", include("deliveries.urls")),
     path("integrations/", include("integrations.urls")),
-    path("d/<str:token>/", agent, name="delivery_agent"),
-    path("", include("portal.urls")),
-    path("admin/", admin.site.urls),
+    path("d/<str:token>/", agent, name="delivery_agent"),  # short URL so it fits in the rider SMS
+    path("", include("portal.urls")),                  # /lookup/ and /p/<unit_id>/ (customer, no login)
+    path("admin/", admin.site.urls),                   # built-in admin panel (superuser)
     # Uploaded logos and product photos (claims are protected and served elsewhere).
     re_path(r"^media/(?P<path>.+)$", public_media, name="media"),
 ]
 
+# custom error pages (only used when DEBUG=False)
 handler404 = "core.errors.not_found"
 handler403 = "core.errors.forbidden"
 handler500 = "core.errors.server_error"

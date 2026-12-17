@@ -5,18 +5,18 @@ from django.urls import path, reverse_lazy
 
 from . import views
 
-app_name = "accounts"
+app_name = "accounts"  # namespace: {% url 'accounts:<name>' %}
 
 urlpatterns = [
-    path("register/", views.register_choice, name="register_choice"),
-    path("register/<str:role>/", views.register, name="register"),
-    path("register-complete/", views.register_done, name="register_done"),
-    path("verify/<str:uidb64>/<str:token>/", views.verify_email, name="verify_email"),
-    path("verify/resend/", views.resend_verification, name="resend_verification"),
-    path("login/", views.login_view, name="login"),
-    path("logout/", views.logout_view, name="logout"),
-    path("settings/", views.profile, name="profile"),
-    path("settings/password/", views.password_change, name="password_change"),
+    path("register/", views.register_choice, name="register_choice"),  # pick manufacturer or retailer
+    path("register/<str:role>/", views.register, name="register"),  # role = manufacturer | retailer
+    path("register-complete/", views.register_done, name="register_done"),  # 'check your inbox' page
+    path("verify/<str:uidb64>/<str:token>/", views.verify_email, name="verify_email"),  # link from the verification email
+    path("verify/resend/", views.resend_verification, name="resend_verification"),  # POST: send the link again
+    path("login/", views.login_view, name="login"),  # email + password
+    path("logout/", views.logout_view, name="logout"),  # POST only (CSRF safe)
+    path("settings/", views.profile, name="profile"),  # business profile
+    path("settings/password/", views.password_change, name="password_change"),  # change password
 
     # Password reset uses Django's built-in, well-tested views with our own templates.
     path("password-reset/", auth_views.PasswordResetView.as_view(
@@ -33,14 +33,14 @@ urlpatterns = [
         template_name="accounts/password_reset_complete.html"), name="password_reset_complete"),
 
     # Manufacturer side of partnerships
-    path("partners/", views.partner_list, name="partner_list"),
-    path("partners/<int:pk>/", views.partner_detail, name="partner_detail"),
-    path("partners/<int:pk>/respond/", views.partner_respond, name="partner_respond"),
-    path("partners/<int:pk>/revoke/", views.partner_revoke, name="partner_revoke"),
+    path("partners/", views.partner_list, name="partner_list"),  # manufacturer: incoming requests
+    path("partners/<int:pk>/", views.partner_detail, name="partner_detail"),  # one partnership
+    path("partners/<int:pk>/respond/", views.partner_respond, name="partner_respond"),  # POST: approve / reject
+    path("partners/<int:pk>/revoke/", views.partner_revoke, name="partner_revoke"),  # POST: end partnership
 
     # Retailer side
-    path("manufacturers/", views.discover, name="discover"),
-    path("manufacturers/<int:manufacturer_id>/request/", views.partnership_request, name="partnership_request"),
-    path("connections/", views.connection_list, name="connection_list"),
-    path("connections/<int:pk>/withdraw/", views.connection_withdraw, name="connection_withdraw"),
+    path("manufacturers/", views.discover, name="discover"),  # retailer: browse manufacturers
+    path("manufacturers/<int:manufacturer_id>/request/", views.partnership_request, name="partnership_request"),  # POST: ask for partnership
+    path("connections/", views.connection_list, name="connection_list"),  # retailer: my requests
+    path("connections/<int:pk>/withdraw/", views.connection_withdraw, name="connection_withdraw"),  # POST: cancel pending request
 ]

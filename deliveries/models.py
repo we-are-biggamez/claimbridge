@@ -4,7 +4,7 @@ deliveries app: home delivery without a delivery app, and the shared OTP service
 Models
 ------
 DeliveryContact  A delivery person saved by a retailer (name + mobile). No login account.
-Delivery         One delivery attempt for a sale. Holds the private link (as a hash),
+Delivery         One delivery attempt for an order (all units of one bill travel together). Holds the private link (as a hash),
                  its expiry, and the status Pending -> Assigned -> Delivered/Cancelled.
 OTPChallenge     A one-time 6-digit code sent to the customer. Used for two purposes:
                  confirming delivery handover, and unlocking the customer warranty portal.
@@ -20,7 +20,7 @@ from django.utils import timezone
 
 from accounts.models import Organization
 from core.identifiers import mask_phone
-from sales.models import Sale
+from sales.models import Order, Sale
 
 
 class DeliveryContact(models.Model):
@@ -47,10 +47,11 @@ class Delivery(models.Model):
 
     OPEN_STATUSES = [Status.PENDING, Status.ASSIGNED]
 
-    sale = models.ForeignKey(Sale, on_delete=models.CASCADE, related_name="deliveries")
+    # One delivery carries every unit of the order; the customer's code activates all their warranties.
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="deliveries")
     contact = models.ForeignKey(DeliveryContact, on_delete=models.PROTECT, null=True, blank=True, related_name="deliveries")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
-    # Address snapshot (copied from the sale; never shown to manufacturers or the public).
+    # Address snapshot (copied from the order; never shown to manufacturers or the public).
     address = models.CharField(max_length=255)
     map_link = models.URLField(blank=True)
     # The private link token itself is NEVER stored: only its SHA-256 digest.
@@ -69,13 +70,13 @@ class Delivery(models.Model):
         ordering = ["-created_at"]
         verbose_name_plural = "deliveries"
         constraints = [
-            # A sale has at most ONE open (pending/assigned) delivery at a time.
-            models.UniqueConstraint(fields=["sale"], condition=Q(status__in=["pending", "assigned"]),
-                                    name="one_open_delivery_per_sale"),
+            # An order has at most ONE open (pending/assigned) delivery at a time.
+            models.UniqueConstraint(fields=["order"], condition=Q(status__in=["pending", "assigned"]),
+                                    name="one_open_delivery_per_order"),
         ]
 
     def __str__(self):
-        return f"Delivery #{self.pk} for {self.sale.unit_id} ({self.status})"
+        return f"Delivery #{self.pk} for {self.order.reference} ({self.status})"
 
     @property
     def is_open(self):
@@ -90,6 +91,18 @@ class Delivery(models.Model):
     @property
     def reference(self):
         return f"DLV-{self.pk:05d}"
+
+    @property
+    def summary(self):
+        """Short item list for SMS and pages, e.g. 'Nova Pedestal Fan x2, Nova Iron'."""
+        return self.order_summary(self.order)
+
+    @staticmethod
+    def order_summary(order):
+        counts = {}
+        for name in order.sales.values_list("product__name", flat=True).order_by("id"):
+            counts[name] = counts.get(name, 0) + 1
+        return ", ".join(f"{n} x{c}" if c > 1 else n for n, c in counts.items())
 
 
 class OTPChallenge(models.Model):
